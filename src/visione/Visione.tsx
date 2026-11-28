@@ -227,10 +227,7 @@ const SA: React.FC<SP> = ({g}) => {
           </g>
         )}
       </Svg>
-      {!eye && <Label g={g} t0={tPiano + 0.15} x={1420} y={860} text="piano: annullato" color={C.red} lx={1360} ly={800} />}
-      <Label g={g} t0={at('visione', 0) + 0.1} x={1340} y={260} text="visione — campo 180°" lx={cx + 170} ly={cy - 40} />
       <BigWord g={g} y={eye ? 0 : 0} color={(w) => (w.text.toLowerCase() === 'no' ? C.red : C.chalk)} />
-      <Fig n={1} title={eye ? 'visione' : 'piano'} />
     </>
   );
 };
@@ -266,9 +263,7 @@ const SB: React.FC<SP> = ({g}) => {
           return <circle key={i} cx={x + Math.sin(t * 3 + i) * 10} cy={y} r={r} fill="none" stroke={C.cyan} strokeWidth={1.5} opacity={0.6} />;
         })}
       </Svg>
-      <Label g={g} t0={a + 0.1} x={1500} y={H / 2 + 40} text={`−${depth} m`} />
       <BigWord g={g} />
-      <Fig n={2} title="immersione" />
     </>
   );
 };
@@ -299,9 +294,7 @@ const SC: React.FC<SP> = ({g}) => {
         <Draw g={g} t0={at('senza', 2)} d={`M330,250 A90,90 0 1 0 420,380 A70,70 0 1 1 330,250`} color={C.chalk} w={2} fill="rgba(234,242,245,0.08)" />
       </Svg>
       <div style={{position: 'absolute', right: 120, bottom: 150, fontFamily: MONO, fontSize: 64, color: C.red, opacity: Math.floor(g * 2) % 2 ? 1 : 0.55}}>03:{String(mins % 60).padStart(2, '0')}</div>
-      <Label g={g} t0={at("l'impressione", 2)} x={1420} y={250} text="sonno: assente" color={C.red} lx={cx + 260} ly={cy - 270} />
       <BigWord g={g} color={(w) => (w.text.toLowerCase() === 'te' ? C.cyan : C.chalk)} />
-      <Fig n={3} title="insonnia" />
     </>
   );
 };
@@ -312,7 +305,6 @@ const SD: React.FC<SP> = ({g}) => {
   const tFidi = at('fidi', 3);
   const tAbb = at('abbandoni', 3);
   // firma a mano libera
-  const sig = 'M520,820 C560,700 600,880 650,780 S720,700 760,800 S860,860 900,760 S980,720 1010,800 S1100,850 1160,780 S1260,740 1300,800 L1420,790';
   const fall = (i: number) => {
     const t = g - (tAbb + 0.35 + i * 0.05);
     return t > 0 ? 0.5 * 2600 * t * t : 0;
@@ -332,10 +324,25 @@ const SD: React.FC<SP> = ({g}) => {
             </g>
           );
         })}
-        <Draw g={g} t0={tArt} d={sig} color={C.chalk} w={4} dur={0.5} />
-        <Draw g={g} t0={tArt + 0.1} d="M500,860 L1440,860" color={C.dim} w={2} dash />
+        <Draw g={g} t0={tArt + 0.35} d="M640,880 C900,860 1100,900 1300,866" color={C.chalk} w={3} dur={0.3} />
       </Svg>
-      <Label g={g} t0={tArt + 0.2} x={520} y={890} text="firma dell'artista" color={C.dim} />
+      {/* la firma: "22simba" che si scrive da sinistra a destra */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: 720,
+          textAlign: 'center',
+          fontFamily: ITAL,
+          fontSize: 150,
+          color: C.chalk,
+          transform: 'rotate(-4deg)',
+          clipPath: `inset(-20% ${100 - expoOut(prog(g, tArt, tArt + 0.45)) * 100}% -20% 0)`,
+        }}
+      >
+        22simba
+      </div>
       {/* timbro */}
       {g >= tFidi - 0.02 && (
         <div
@@ -369,7 +376,6 @@ const SD: React.FC<SP> = ({g}) => {
       ) : (
         <BigWord g={g} color={(w) => (w.text.toLowerCase() === 'no' || w.text === 'fidi' ? C.red : C.chalk)} />
       )}
-      <Fig n={4} title="fiducia" />
     </>
   );
 };
@@ -416,9 +422,7 @@ const SE: React.FC<SP> = ({g}) => {
           ) : null,
         )}
       </Svg>
-      <Label g={g} t0={tEm + 0.05} x={1380} y={830} text="C₈H₁₁NO₂ — dopamina" color={C.red} />
       <BigWord g={g} y={-200} color={(w) => (w.text === 'emozioni' ? C.red : C.chalk)} />
-      <Fig n={5} title="scienza / emozioni" />
     </>
   );
 };
@@ -450,7 +454,6 @@ const SF: React.FC<SP> = ({g}) => {
       </Svg>
       <div style={{position: 'absolute', left: 90, top: 210, fontFamily: MONO, fontSize: 40, color: C.red}}>ore ×{n}</div>
       <BigWord g={g} y={-200} />
-      <Fig n={6} title="tempo" />
     </>
   );
 };
@@ -500,8 +503,6 @@ const SG: React.FC<SP> = ({g}) => {
       ) : (
         <BigWord g={g} />
       )}
-      <Label g={g} t0={tSap + 0.1} x={1400} y={900} text="sapore: 0%" color={C.red} />
-      <Fig n={7} title="parole" />
     </>
   );
 };
@@ -540,8 +541,6 @@ const SH: React.FC<SP> = ({g}) => {
       ) : (
         <BigWord g={g} y={g >= tPr ? 150 : 0} color={(w) => (w.text === 'problema' ? C.red : C.chalk)} />
       )}
-      <Label g={g} t0={tPr + 0.1} x={1200} y={300} text="errore motore — ricorrente" color={C.red} lx={1130} ly={420} />
-      <Fig n={8} title="problema" color={C.red} />
     </>
   );
 };
@@ -588,7 +587,6 @@ const SI: React.FC<SP> = ({g}) => {
       ) : (
         <BigWord g={g} />
       )}
-      <Fig n={9} title="tracklist" />
     </>
   );
 };
