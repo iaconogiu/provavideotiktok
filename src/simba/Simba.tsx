@@ -317,7 +317,7 @@ const Layer: React.FC<{g: number; line: number}> = ({g, line}) => {
 // ───────────── parola a sillabe ─────────────
 const WordView: React.FC<{g: number; idx: number; theme: Theme}> = ({g, idx, theme}) => {
   const w = WORDS[idx];
-  const shown = w.syl.filter((s) => s.s <= g + 0.012);
+  const shown = w.syl.filter((s) => s.s <= g + 0.02);
   if (!shown.length) return null;
   const n = w.syl.reduce((a, s) => a + s.t.length, 0);
   const size = Math.max(210, Math.min(700, 1620 / (n * 0.64)));
@@ -356,8 +356,8 @@ const WordView: React.FC<{g: number; idx: number; theme: Theme}> = ({g, idx, the
       <div style={{display: 'flex', alignItems: 'center', gap: size * 0.015, filter: `url(#wob${Math.floor(g * 20) % 3})`}}>
         {shown.map((s, i) => {
           const t = g - s.s;
-          const p = clamp(t / 0.11);
-          const sc = 0.3 + 0.7 * easeOutBack(p);
+          const p = clamp(t / 0.07);
+          const sc = 0.55 + 0.45 * easeOutBack(p);
           const rot = (random(`r${idx}-${i}`) - 0.5) * 9 * (1 - 0.4 * p);
           const dy = (1 - p) * 70 + (random(`d${idx}-${i}`) - 0.5) * 36;
           const gl = glitch ? {textShadow: `${(random(`g1${fr}`) - 0.5) * 30}px 0 ${P.red}, ${(random(`g2${fr}`) - 0.5) * 30}px 0 ${P.blue}`} : {};
@@ -398,7 +398,7 @@ export const Simba: React.FC = () => {
   const frame = useCurrentFrame();
   const g = frame / FPS;
   let idx = 0;
-  for (let i = 0; i < WORDS.length; i++) if (WORDS[i].start <= g + 0.012) idx = i;
+  for (let i = 0; i < WORDS.length; i++) if (WORDS[i].start <= g + 0.02) idx = i;
   const line = WORDS[idx].line;
   const theme = themeFor(g, line);
   const sign = g >= SIGN_AT;
