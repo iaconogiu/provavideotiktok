@@ -16,11 +16,18 @@ L'utente (italiano) vuole la **massima autonomia**: "io devo fare il meno possib
 - Solo riprese professionali se l'edit usa clip. Togliere il jingle finale di TikTok e fare fade-out dell'audio.
 - Formato 1920x1080, 60 fps (come gli ultimi).
 
+## Altri stili già fatti (per non ripeterli)
+- **Mix** (`src/mix`, parole intere + figura per frase), **Sub** (`src/sub`, solo sottotitoli bianchi su video dato, sfondo più scuro; script `scripts/sub_words.py`), **Ricamo** (`src/ricamo`, parole cucite a filo su tessuto, verticale 1080x1920, cicatrice/livido/maschera; script `scripts/ricamo_words.py`). Quando l'utente chiede "qualcosa di nuovo mai provato", scegli un concetto visivo legato al tema della canzone e diverso da tutti questi.
+- Se chiede "aggiungi solo i sottotitoli e usa questo video": non rifare la grafica, usa il suo video (`public/<nome>/video.mp4` con `OffthreadVideo`), solo sottotitoli + colori che chiede.
+
 ## Lavorare in parallelo (più chat insieme)
 Ogni chat deve usare nomi **unici** per non scontrarsi con le altre:
 - cartella `src/<nome>/` e `public/<nome>/` propri; id composizione = `<Nome>`; file di output `out/<nome>.mp4` e pubblicato come `<nome>-vN.mp4`.
 - Unico file condiviso: `src/Root.tsx` (aggiungi solo 1 import + 1 `<Composition>`). Prima di fare push: `git pull --no-rebase`, risolvi conflitti tenendo **entrambe** le righe.
 - Branch di codice: `claude/pullman-tiktok-video`. Video: branch orfano `video-download` (vedi sotto). Mai riscrivere la storia, mai cancellare file di altre chat.
+
+## Testo dai sottotitoli a schermo (quando whisper non basta)
+Il testo esatto va letto dai sottotitoli del video: `ffmpeg -ss 0.45 -i F -vf "fps=1.25,crop=W:64:0:Y,scale=432:-1,drawtext=text='%{pts\:flt}'..."` e contact sheet 2 colonne (l'etichetta del tempo è ~0.45 s indietro rispetto al reale). Usa whisper solo per i tempi e allinea parola per parola al testo letto con `difflib` (finestra di 6-7 parole, ratio ≥0.62) come in `scripts/ricamo_words.py`.
 
 ## Pipeline
 1. **Input**: il video è in `/root/.claude/uploads/<sessione>/*.mp4`. `ffprobe` per durata/risoluzione. Griglia di fotogrammi: `ffmpeg -i F -vf "fps=1,scale=512:-1,tile=5x6" sheet.jpg` e guardala per leggere i sottotitoli e capire il mood.
