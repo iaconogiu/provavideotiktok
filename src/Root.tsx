@@ -24,6 +24,7 @@ import {ARTE_FRAMES, Arte, FPS as ARTE_FPS} from './arte/Arte';
 import {TIDIRO_FRAMES, TiDiro, FPS as TIDIRO_FPS} from './tidiro/TiDiro';
 import {VISIONE_FRAMES, Visione, FPS as VISIONE_FPS} from './visione/Visione';
 import {NOTTE_FRAMES, Notte, FPS as NOTTE_FPS} from './notte/Notte';
+import {SUB_FRAMES, Sub, SUB_FPS} from './sub/Sub';
 import {MIX_FRAMES, Mix, FPS as MIX_FPS} from './mix/Mix';
 import {SIMBA_FRAMES, Simba, FPS as SIMBA_FPS} from './simba/Simba';
 
@@ -67,6 +68,7 @@ export const RemotionRoot: React.FC = () => (
       <Composition id="Arte" component={Arte} width={1080} height={1920} fps={ARTE_FPS} durationInFrames={ARTE_FRAMES} />
       <Composition id="TiDiro" component={TiDiro} width={1920} height={1080} fps={TIDIRO_FPS} durationInFrames={TIDIRO_FRAMES} />
       <Composition id="Visione" component={Visione} width={1920} height={1080} fps={VISIONE_FPS} durationInFrames={VISIONE_FRAMES} />
+      <Composition id="Sub" component={Sub} width={576} height={1024} fps={SUB_FPS} durationInFrames={SUB_FRAMES} />
       <Composition id="Mix" component={Mix} width={1920} height={1080} fps={MIX_FPS} durationInFrames={MIX_FRAMES} />
       <Composition id="Simba" component={Simba} width={1920} height={1080} fps={SIMBA_FPS} durationInFrames={SIMBA_FRAMES} />
       <Composition id="Notte" component={Notte} width={1920} height={1080} fps={NOTTE_FPS} durationInFrames={NOTTE_FRAMES} />
