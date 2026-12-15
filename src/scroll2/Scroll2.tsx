@@ -47,13 +47,13 @@ const LineView: React.FC<{i: number; g: number}> = ({i, g}) => {
   const stroke = `${size * 0.05}px rgba(0,0,0,0.5)`;
   const base: React.CSSProperties = {fontFamily: FONT, fontSize: size, lineHeight: 1.12, WebkitTextStroke: stroke, paintOrder: 'stroke fill'};
   return (
-    <div style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: `0 ${size * 0.34}px`, width: 520, textAlign: 'center', ...base}}>
+    <div style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: `0 ${size * 0.42}px`, width: 520, textAlign: 'center', ...base}}>
       {ws.map((w, k) => {
         const next = ws[k + 1] ? ws[k + 1].s : w.s + 0.6;
         const dur = Math.min(0.55, Math.max(0.18, next - w.s));
         const p = smooth((g - w.s) / dur); // 0→1: onda che corre sulla parola
         const rest = smooth((g - (w.s + dur)) / 0.45); // dopo: l'oro sfuma nel bianco
-        const bump = Math.sin(Math.PI * clamp((g - w.s) / (dur + 0.4))) * 0.09;
+        const bump = Math.sin(Math.PI * clamp((g - w.s) / (dur + 0.4))) * 0.06;
         const lit = smooth((g - w.s + 0.12) / 0.2); // la parola "si sveglia" appena prima
         const edge = p * 130 - 15;
         return (
@@ -92,11 +92,12 @@ export const Scroll2: React.FC = () => {
   }, [handle]);
   const frame = useCurrentFrame();
   const g = frame / FPS;
-  // posizione di scorrimento continua: ogni verso scivola dentro con una curva morbida (smootherstep) un attimo prima che inizi
-  let pos = 0;
-  for (let k = 1; k < LINES.length; k++) pos += smooth((g - (lineStart(k) - 0.28)) / 0.8);
+  // un solo paragrafo alla volta: resta il verso corrente, cambia con una dissolvenza rapidissima
+  let cur = 0;
+  for (let k = 0; k < LINES.length; k++) if (lineStart(k) <= g + 0.04) cur = k;
+  const since = g + 0.04 - lineStart(cur);
   const pulse = 1 + 0.008 * beatPulse(g, 7);
-  const anchorY = 700;
+  const anchorY = 720;
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
       <AbsoluteFill style={{filter: 'brightness(0.88) contrast(1.04) saturate(1.05)'}}>
@@ -104,14 +105,14 @@ export const Scroll2: React.FC = () => {
       </AbsoluteFill>
       <AbsoluteFill style={{background: 'linear-gradient(to bottom, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 38%, rgba(0,0,0,0.5) 100%)'}} />
       {LINES.map((_, i) => {
-        const d = i - pos;
-        if (Math.abs(d) > 2.3) return null;
-        const a = Math.abs(d);
-        const scale = 0.56 + 0.44 * Math.exp(-a * a * 1.6) + 0.0 * a;
-        const op = Math.max(0, 0.36 + 0.64 * Math.exp(-a * a * 2.2)) * (a > 1.6 ? Math.max(0, 1 - (a - 1.6) / 0.6) : 1);
-        const y = anchorY + d * 245;
+        const isCur = i === cur;
+        const isPrev = i === cur - 1 && since < 0.18;
+        if (!isCur && !isPrev) return null;
+        const inP = smooth(since / 0.16);
+        const op = isCur ? inP : 1 - smooth(since / 0.14);
+        const dy = isCur ? (1 - inP) * 26 : 0;
         return (
-          <div key={i} style={{position: 'absolute', left: 0, width: W, top: y, transform: `translateY(-50%) scale(${scale * pulse})`, opacity: op, display: 'flex', justifyContent: 'center'}}>
+          <div key={i} style={{position: 'absolute', left: 0, width: W, top: anchorY + dy, transform: `translateY(-50%) scale(${(isCur ? 0.97 + 0.03 * inP : 1) * pulse})`, opacity: op, display: 'flex', justifyContent: 'center'}}>
             <LineView i={i} g={g} />
           </div>
         );
