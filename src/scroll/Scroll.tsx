@@ -3,15 +3,15 @@ import {AbsoluteFill, OffthreadVideo, continueRender, delayRender, staticFile, u
 import data from './words.json';
 
 /** Il video dato, appena più scuro, con il testo che scorre a tempo: verso corrente grande, parola attiva che si accende in oro. */
-export const FPS = 30;
+export const FPS = 60;
 export const W = 576;
 export const H = 1024;
 export const SCROLL_FRAMES = Math.round(33.3 * FPS);
 type Word = {t: string; s: number};
 const LINES = data.lines as {words: Word[]}[];
 const BEATS = data.beats as number[];
-const FONT_FILE = 'scroll/rubik-spray-paint.woff2';
-const FONT = '"ScrollSpray", "Impact", sans-serif';
+const FONT_FILE = 'scroll/shrikhand.woff2';
+const FONT = '"ScrollShri", "Impact", sans-serif';
 const GOLD = '#FFC93C';
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
@@ -30,40 +30,51 @@ const lineStart = (i: number) => LINES[i].words[0].s;
 const sizeFor = (i: number) => {
   const chars = LINES[i].words.map((w) => w.t).join(' ').length;
   for (let s = 78; s >= 40; s -= 2) {
-    const rows = Math.ceil((chars * 0.56 * s) / 500);
+    const rows = Math.ceil((chars * 0.5 * s) / 500);
     if (rows * s * 1.12 <= 190) return {size: s, rows};
   }
   return {size: 40, rows: 3};
 };
 
+const smooth = (t: number) => {
+  const x = clamp(t);
+  return x * x * x * (x * (x * 6 - 15) + 10); // smootherstep
+};
+
 const LineView: React.FC<{i: number; g: number}> = ({i, g}) => {
   const {size} = sizeFor(i);
   const ws = LINES[i].words;
+  const stroke = `${size * 0.05}px rgba(0,0,0,0.5)`;
+  const base: React.CSSProperties = {fontFamily: FONT, fontSize: size, lineHeight: 1.12, WebkitTextStroke: stroke, paintOrder: 'stroke fill'};
   return (
-    <div style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: `0 ${size * 0.45}px`, width: 520, fontFamily: FONT, fontSize: size, lineHeight: 1.12, textAlign: 'center'}}>
+    <div style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: `0 ${size * 0.26}px`, width: 520, textAlign: 'center', ...base}}>
       {ws.map((w, k) => {
-        const t = g - w.s;
-        const next = ws[k + 1] ? ws[k + 1].s : Infinity;
-        const sung = t >= -0.005;
-        const active = sung && g < Math.max(next, w.s + 0.3);
-        const p = clamp((t + 0.005) / 0.12);
-        const sc = sung ? (active ? 1 + 0.1 * easeOutBack(p) : 1) : 0.94;
+        const next = ws[k + 1] ? ws[k + 1].s : w.s + 0.6;
+        const dur = Math.min(0.55, Math.max(0.18, next - w.s));
+        const p = smooth((g - w.s) / dur); // 0→1: onda che corre sulla parola
+        const rest = smooth((g - (w.s + dur)) / 0.45); // dopo: l'oro sfuma nel bianco
+        const bump = Math.sin(Math.PI * clamp((g - w.s) / (dur + 0.4))) * 0.09;
+        const lit = smooth((g - w.s + 0.12) / 0.2); // la parola "si sveglia" appena prima
+        const edge = p * 130 - 15;
         return (
-          <span
-            key={k}
-            style={{
-              display: 'inline-block',
-              color: active ? GOLD : '#fff',
-              opacity: sung ? 1 : 0.5,
-              transform: `scale(${sc}) translateY(${active ? -4 * (1 - p) * 0 - 3 : 0}px)`,
-              textShadow: active
-                ? `0 3px 0 rgba(0,0,0,0.6), 0 0 18px rgba(255,201,60,0.75)`
-                : `0 3px 0 rgba(0,0,0,0.6), 0 0 14px rgba(0,0,0,0.55)`,
-              WebkitTextStroke: `${size * 0.045}px rgba(0,0,0,0.55)`,
-              paintOrder: 'stroke fill',
-            }}
-          >
-            {w.t}
+          <span key={k} style={{position: 'relative', display: 'inline-block', transform: `scale(${0.96 + 0.04 * lit + bump})`, transformOrigin: '50% 70%'}}>
+            <span style={{...base, color: '#fff', opacity: 0.5 + 0.5 * Math.max(lit * 0.4, rest), textShadow: '0 3px 0 rgba(0,0,0,0.5), 0 0 16px rgba(0,0,0,0.5)'}}>{w.t}</span>
+            <span
+              aria-hidden
+              style={{
+                ...base,
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                color: GOLD,
+                opacity: 1 - rest,
+                WebkitMaskImage: `linear-gradient(90deg, #000 ${edge - 20}%, transparent ${edge}%)`,
+                maskImage: `linear-gradient(90deg, #000 ${edge - 20}%, transparent ${edge}%)`,
+                textShadow: `0 0 22px rgba(255,201,60,${0.85 * (1 - rest)})`,
+              }}
+            >
+              {w.t}
+            </span>
           </span>
         );
       })}
@@ -74,19 +85,17 @@ const LineView: React.FC<{i: number; g: number}> = ({i, g}) => {
 export const Scroll: React.FC = () => {
   const [handle] = useState(() => delayRender('font Scroll'));
   useEffect(() => {
-    new FontFace('ScrollSpray', `url(${staticFile(FONT_FILE)})`)
+    new FontFace('ScrollShri', `url(${staticFile(FONT_FILE)})`)
       .load()
       .then((f) => document.fonts.add(f))
       .finally(() => continueRender(handle));
   }, [handle]);
   const frame = useCurrentFrame();
   const g = frame / FPS;
-  // verso corrente = ultimo il cui primo word è iniziato (con un attimo di anticipo)
-  let cur = 0;
-  for (let i = 0; i < LINES.length; i++) if (lineStart(i) <= g + 0.05) cur = i;
-  const tr = cur === 0 ? 1 : clamp((g + 0.05 - lineStart(cur)) / 0.28);
-  const pos = cur === 0 ? 0 : cur - 1 + easeOutCubic(tr);
-  const pulse = 1 + 0.012 * beatPulse(g);
+  // posizione di scorrimento continua: ogni verso scivola dentro con una curva morbida (smootherstep) un attimo prima che inizi
+  let pos = 0;
+  for (let k = 1; k < LINES.length; k++) pos += smooth((g - (lineStart(k) - 0.28)) / 0.8);
+  const pulse = 1 + 0.008 * beatPulse(g, 7);
   const anchorY = 700;
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
@@ -96,13 +105,13 @@ export const Scroll: React.FC = () => {
       <AbsoluteFill style={{background: 'linear-gradient(to bottom, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 38%, rgba(0,0,0,0.5) 100%)'}} />
       {LINES.map((_, i) => {
         const d = i - pos;
-        if (Math.abs(d) > 2.2) return null;
+        if (Math.abs(d) > 2.3) return null;
         const a = Math.abs(d);
-        const scale = a < 1 ? 1 - 0.42 * a : 0.58 - 0.12 * (a - 1);
-        const op = a < 1 ? 1 - 0.62 * a : 0.38 * (1 - (a - 1) * 0.9);
-        const y = anchorY + d * 215;
+        const scale = 0.56 + 0.44 * Math.exp(-a * a * 1.6) + 0.0 * a;
+        const op = Math.max(0, 0.36 + 0.64 * Math.exp(-a * a * 2.2)) * (a > 1.6 ? Math.max(0, 1 - (a - 1.6) / 0.6) : 1);
+        const y = anchorY + d * 245;
         return (
-          <div key={i} style={{position: 'absolute', left: 0, width: W, top: y, transform: `translateY(-50%) scale(${scale * pulse})`, opacity: Math.max(0, op), display: 'flex', justifyContent: 'center'}}>
+          <div key={i} style={{position: 'absolute', left: 0, width: W, top: y, transform: `translateY(-50%) scale(${scale * pulse})`, opacity: op, display: 'flex', justifyContent: 'center'}}>
             <LineView i={i} g={g} />
           </div>
         );
