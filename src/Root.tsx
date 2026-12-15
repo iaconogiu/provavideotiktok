@@ -24,6 +24,7 @@ import {ARTE_FRAMES, Arte, FPS as ARTE_FPS} from './arte/Arte';
 import {TIDIRO_FRAMES, TiDiro, FPS as TIDIRO_FPS} from './tidiro/TiDiro';
 import {VISIONE_FRAMES, Visione, FPS as VISIONE_FPS} from './visione/Visione';
 import {NOTTE_FRAMES, Notte, FPS as NOTTE_FPS} from './notte/Notte';
+import {SCROLL2_FRAMES, Scroll2, FPS as SCROLL2_FPS, W as SCROLL2_W, H as SCROLL2_H} from './scroll2/Scroll2';
 import {SCROLL_FRAMES, Scroll, FPS as SCROLL_FPS, W as SCROLL_W, H as SCROLL_H} from './scroll/Scroll';
 import {RICAMO_FRAMES, Ricamo, FPS as RICAMO_FPS} from './ricamo/Ricamo';
 import {SUB_FRAMES, Sub, SUB_FPS} from './sub/Sub';
@@ -70,6 +71,7 @@ export const RemotionRoot: React.FC = () => (
       <Composition id="Arte" component={Arte} width={1080} height={1920} fps={ARTE_FPS} durationInFrames={ARTE_FRAMES} />
       <Composition id="TiDiro" component={TiDiro} width={1920} height={1080} fps={TIDIRO_FPS} durationInFrames={TIDIRO_FRAMES} />
       <Composition id="Visione" component={Visione} width={1920} height={1080} fps={VISIONE_FPS} durationInFrames={VISIONE_FRAMES} />
+      <Composition id="Scroll2" component={Scroll2} width={SCROLL2_W} height={SCROLL2_H} fps={SCROLL2_FPS} durationInFrames={SCROLL2_FRAMES} />
       <Composition id="Scroll" component={Scroll} width={SCROLL_W} height={SCROLL_H} fps={SCROLL_FPS} durationInFrames={SCROLL_FRAMES} />
       <Composition id="Ricamo" component={Ricamo} width={1080} height={1920} fps={RICAMO_FPS} durationInFrames={RICAMO_FRAMES} />
       <Composition id="Sub" component={Sub} width={576} height={1024} fps={SUB_FPS} durationInFrames={SUB_FRAMES} />
