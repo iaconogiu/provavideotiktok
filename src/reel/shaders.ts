@@ -21,15 +21,18 @@ vec4 T(vec2 p){return texture(uT,p/vec2(1,1.77778));}
 mat2 rot(float x){float c=cos(x),s=sin(x);return mat2(c,-s,s,c);}
 float out3(float x){x=1.-clamp(x,0.,1.);return 1.-x*x*x;}
 float expo(float x){x=clamp(x,0.,1.);return x>=1.?1.:1.-pow(2.,-10.*x);}
-// c = dove sta la cima della testa, s = larghezza della testa a schermo
-vec2 psrc(vec2 p,vec2 c,float s,vec3 H){return H.xy+(p-c)*(H.z/s)*vec2(1.,.5625);}
+// c = dove sta la cima della testa, s = larghezza della testa a schermo.
+// I fotogrammi sono gia' ritagliati attorno alla testa: x da -1.45 a 1.45 teste, y da -.35 a 3.1.
+vec2 psrc(vec2 p,vec2 c,float s,vec3 H){vec2 q=(p-c)/s;return vec2((q.x+1.45)/2.9,(q.y+.35)/3.45);}
 float matte(sampler2D P_,vec2 u,float lod){
-  float e=S(.0,.02,u.x)*S(1.,.98,u.x)*step(0.,u.y);
-  return textureLod(P_,vec2(.5+clamp(u.x,.004,.996)*.5,min(u.y,.99)),lod).g*e;}
-vec3 duo(vec2 u,vec3 mid){
-  vec3 c=texture(uP,vec2(clamp(u.x,.004,.996)*.5,min(u.y,.99))).rgb;
-  float l=pow(clamp(dot(c,vec3(.45,.4,.15))*2.45-.04,0.,1.),.85);
-  vec3 k=mix(INK,mid,S(.05,.5,l));return mix(k,BONE,S(.44,.92,l));}
+  float e=S(.0,.03,u.x)*S(1.,.97,u.x)*step(0.,u.y);
+  return textureLod(P_,vec2(.5+clamp(u.x,.003,.997)*.5,min(u.y,.985)),lod>0.?lod+1.:0.).g*e;}
+// colore naturale, luminoso: lui si deve vedere bene
+vec3 grade(vec2 u){
+  vec3 c=texture(uP,vec2(clamp(u.x,.003,.997)*.5,min(u.y,.985))).rgb;
+  c=pow(c,vec3(.88))*1.38;c=c/(1.+max(c-.72,0.)*.55);
+  float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,1.10);
+  return clamp(c+vec3(.012,.010,.020),0.,1.);}
 `;
 
 const S1 = `void main(){
@@ -43,12 +46,10 @@ const S1 = `void main(){
   vec2 u=psrc(p,c,s,uH);
   float sh=matte(uP,psrc(p-vec2(.03,.035)*s*2.,c,s,uH),4.);
   col=mix(col,col*.42,sh*.75);
-  col=mix(col,INK,S(1.05,1.75,p.y)*.96*b.x);
   float m=S(.5,.88,matte(uP,u,0.));
-  vec3 k=duo(u,RED*.62);
-  k+=RED*.35*S(.12,.0,abs(matte(uP,u+vec2(.012,0),1.)-.5))*step(p.y,.95);
+  vec3 k=grade(u);
   col=mix(col,k,m);
-  col=mix(col,col*RED*vec3(.3,.5,.6),S(1.12,1.26,p.y)*b.x);
+  col=mix(col,INK,S(1.20,1.62,p.y)*.93*b.x);
   col=mix(col,INK,b.y);
   col=mix(col,INK*1.2,T(p-vec2(.008,.012)).g*.7);
   col=mix(col,BONE,tx.g);
@@ -90,8 +91,8 @@ void main(){
 const S3 = `
 float hole(float k,vec2 p,float lod,out float sc){
   sc=exp((a.x-k)*.62);vec2 q=(p-vec2(.5,.80))/sc;q*=rot(sin(k*1.7)*.1);
-  vec2 u=uH.xy+(q+vec2(0,.2))*(uH.z/.3)*vec2(1,.5625);
-  u.y=min(u.y,uH.y+.2);return matte(uP,u,lod+2.2*S(.12,.2,u.y-uH.y));}
+  vec2 g=(q+vec2(0,.2))/.3;float gy=g.y;g.y=min(g.y,1.62);
+  return matte(uP,vec2((g.x+1.45)/2.9,(g.y+.35)/3.45),lod+2.*S(1.,1.6,gy));}
 vec3 pal(float k){float m=mod(k,4.);return m<.5?RED:m<1.5?INK*1.6:m<2.5?VIO*1.15:vec3(.62,.06,.05);}
 void main(){
   vec2 p=P();float k0=floor(a.x)-4.,sc;vec3 col=INK;bool done=false;
@@ -160,7 +161,7 @@ const S5 = `void main(){
   vec2 u=psrc(p,c,s,uH);
   float e=.01;
   float h=matte(uP,u,4.6)*.4+matte(uP,u,3.)*.6;
-  float hx=matte(uP,u+vec2(e*2.,0),5.)-matte(uP,u-vec2(e*2.,0),5.),hy=matte(uP,u+vec2(0,e*1.2),5.)-matte(uP,u-vec2(0,e*1.2),5.);
+  float hx=matte(uP,u+vec2(e*3.,0),5.)-matte(uP,u-vec2(e*3.,0),5.),hy=matte(uP,u+vec2(0,e*2.6),5.)-matte(uP,u-vec2(0,e*2.6),5.);
   float body=S(1.75,1.2,p.y);
   vec2 q=p+vec2(hx,hy)*.17*b.x; // rifrazione
   float amp=b.x*body;
@@ -280,10 +281,10 @@ const S9 = `void main(){
   col*=1.-.55*T(p-vec2(.008,.01)).r;
   col=mix(col,vec3(1.,.95,.85)*mix(.16,1.15,b.z),tx.r);
   vec2 u=psrc(p,c,s,uH);float m=S(.5,.88,matte(uP,u,0.));
-  float rim=S(.75,.2,matte(uP,u-vec2(0.,.012),2.5))+.5*S(.7,.2,matte(uP,u+vec2(.012,0),2.5))+.5*S(.7,.2,matte(uP,u-vec2(.012,0),2.5));
-  vec3 k=duo(u,RED*.55)*mix(.35,.62,b.z)+RED*1.1*rim*b.z*S(1.35,.8,p.y);
+  float rim=S(.75,.2,matte(uP,u-vec2(0.,.022),2.5))+.5*S(.7,.2,matte(uP,u+vec2(.014,0),2.5))+.5*S(.7,.2,matte(uP,u-vec2(.014,0),2.5));
+  vec3 k=grade(u)*mix(.45,1.,min(b.z*1.3,1.))+RED*.75*rim*b.z*S(1.35,.8,p.y);
   col=mix(col,k,m);
-  col=mix(col,INK,S(1.25,1.75,p.y));
+  col=mix(col,INK,S(1.45,1.78,p.y));
   O=vec4(col,1);}`;
 
 const S10 = `
@@ -335,8 +336,8 @@ void main(){
   lay(col,e3,g3,3.,p,RED);lay(col,e2,g2,2.,p,BONE);lay(col,e1,g1,1.,p,VIO*1.2);
   vec2 c=pc(0.);vec2 u=psrc(p,c,a.z,uH);
   float sd=matte(uP,psrc(p-vec2(.014,.02),c,a.z,uH),4.);col=mix(col,col*.35,sd*.7);
-  col=mix(col,duo(u,RED*.62),S(.5,.88,matte(uP,u,0.)));
-  col=mix(col,col*RED*vec3(.3,.5,.6),S(1.1,1.26,p.y));col=mix(col,INK,S(1.2,1.7,p.y)*.97);
+  col=mix(col,grade(u),S(.5,.88,matte(uP,u,0.)));
+  col=mix(col,INK,S(1.20,1.55,p.y)*.95);
   col=mix(col,INK,T(p-vec2(.009,.012)).g*.8);
   col=mix(col,RED,tx.b);col=mix(col,BONE,tx.g);
   O=off?vec4(0):vec4(col,1);}`;
@@ -348,6 +349,12 @@ const S12 = `void main(){vec2 p=P();vec4 tx=T(p);
   col=mix(col,RED*.42,s);
   col=mix(col,INK,tx.r);col=mix(col,BONE,tx.g);O=vec4(col,1);}`;
 
+// iride che riporta all'inquadratura della scena "se la vive"
+const IRIS = `void main(){vec2 p=P(),c=a.xy;float d=length(p-vec2(.5,.889));if(d>a.w){O=vec4(0);return;}
+  vec3 col=RED*(1.02-.1*length(p-vec2(.5,.7)));col=mix(col,col*.42,matte(uP,psrc(p-vec2(.03,.035)*a.z*2.,c,a.z,uH),4.)*.75);
+  col=mix(col,grade(psrc(p,c,a.z,uH)),S(.5,.88,matte(uP,psrc(p,c,a.z,uH),0.)));
+  col=mix(col,INK,S(1.20,1.62,p.y)*.93);col=mix(col,BONE,S(a.w-.02,a.w-.016,d));O=vec4(col,1);}`;
+
 export const POST = `#version 300 es
 precision highp float;out vec4 O;uniform vec2 uR;uniform float t,ca,gn;uniform sampler2D uS;
 float h(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233))+t*13.7)*43758.5453);}
@@ -357,4 +364,4 @@ void main(){vec2 u=gl_FragCoord.xy/uR,d=u-.5;
   c+=(h(floor(gl_FragCoord.xy/max(1.,uR.x/1080.*1.5)))-.5)*gn*(1.-.5*l);
   c*=1.-.22*dot(d,d)*1.6;O=vec4(c,1);}`;
 
-export const SHOTS: Record<string, string> = {S1, S2, S3, S4, S5, S6, S6T, S7, S8, S9, S10, S11, S12};
+export const SHOTS: Record<string, string> = {S1, S2, S3, S4, S5, S6, S6T, S7, S8, S9, S10, S11, S12, IRIS};

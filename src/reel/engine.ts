@@ -1,9 +1,14 @@
+import {SHOTS2} from './shaders2';
 import {COMMON, FSP, POST, SHOTS, VS, VSP} from './shaders';
 
-export const DUR = 15;
+export const DUR = 30;
+const HALF = 15; // la seconda metà (scene s1–s12) usa un orologio locale che parte da qui
 export const FPS = 60;
 const FLUID0 = 8.92; // inizio della simulazione
 const FLUIDN = 126;
+// per le porte e lo specchio uso riprese in cui guarda in camera (nel momento cantato ha la mano sul viso)
+const CLIPG = 755 / 30 - 11.35;
+const CLIPH = 684 / 30 - 12.29;
 
 // ---------- utilità di animazione ----------
 const cl = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -26,7 +31,7 @@ export class Engine {
   tex: Record<string, WebGLTexture> = {};
   frames = new Map<string, Promise<WebGLTexture>>();
   ready = new Map<string, WebGLTexture>();
-  head!: {x: number[]; y: number[]; w: number[]};
+  off = HALF; // spostamento dell'orologio della scena in corso
   disp!: Int16Array;
   fbo!: WebGLFramebuffer; acc!: WebGLFramebuffer;
   mt = new Map<string, {a: number; w: number; h: number; l: number; st: string}[]>();
@@ -40,6 +45,7 @@ export class Engine {
     gl.getExtension('EXT_color_buffer_float');
     this.vao = gl.createVertexArray()!; gl.bindVertexArray(this.vao);
     for (const k in SHOTS) this.prog[k] = this.mk(VS, COMMON + SHOTS[k], k);
+    for (const k in SHOTS2) this.prog[k] = this.mk(VS, COMMON + SHOTS2[k], k);
     this.prog.POST = this.mk(VS, POST, 'POST');
     this.prog.PTS = this.mk(VSP, FSP, 'PTS');
     this.tc = document.createElement('canvas'); this.tc.width = this.W; this.tc.height = this.H;
@@ -88,13 +94,11 @@ export class Engine {
   async init() {
     const f = new FontFace('AnybodyR', `url(${this.url('reel/anybody.woff2')})`, {weight: '100 900', stretch: '50% 150%'} as FontFaceDescriptors);
     await f.load(); (document.fonts as unknown as {add: (f: FontFace) => void}).add(f);
-    this.head = await (await fetch(this.url('reel/head.json'))).json();
     this.disp = new Int16Array(await (await fetch(this.url('reel/disp.bin'))).arrayBuffer());
     await this.img('reel/ombre.png'); await this.img('reel/cicatrici.png');
   }
-  pf(t: number) { return cl(Math.floor(t * 30 + 0.01), 0, 449); }
-  pp(t: number) { return `reel/p/${String(this.pf(t)).padStart(3, '0')}.webp`; }
-  hv(t: number) { const i = this.pf(t); return [this.head.x[i], this.head.y[i], this.head.w[i]]; }
+  /** fotogramma del cantante (30 fps) all'istante t della scena; off = orologio */
+  pp(t: number, off = this.off) { return `reel/q/${String(cl(Math.floor((t + off) * 30 + 0.01), 0, 899)).padStart(3, '0')}.webp`; }
   ff(t: number) { return cl(Math.floor((t - FLUID0) * 60 + 0.01), 0, FLUIDN - 1); }
 
   // ---------- testo che riempie un riquadro (font a larghezza variabile) ----------
@@ -121,7 +125,7 @@ export class Engine {
   }
   /** riga di parole con spazi veri: ogni parola ha la sua larghezza e il suo istante */
   row(y: number, h: number, ws: [string, number][], t: number, ch = 'g', o: {k?: number; dy?: number; x0?: number; x1?: number} = {}) {
-    const x0 = o.x0 ?? 60, x1 = o.x1 ?? 1020, gap = h * 0.3, nat = ws.map(([w]) => this.met(w)[4].a), tot = nat.reduce((a, b) => a + b);
+    const x0 = o.x0 ?? 60, x1 = o.x1 ?? 1020, gap = h * 0.4, nat = ws.map(([w]) => this.met(w)[4].a), tot = nat.reduce((a, b) => a + b);
     let x = x0; ws.forEach(([w, s], i) => { const bw = (nat[i] / tot) * (x1 - x0 - gap * (ws.length - 1)); this.tx(w, x + bw / 2, y + (o.dy ?? 0), bw, h * pop(t, s) * (o.k ?? 1), ch, {ref: bw / h}); x += bw + gap; });
   }
   text(fn: () => void) {
@@ -136,12 +140,12 @@ export class Engine {
     const gl = this.gl, {p, u} = this.prog[name]; gl.useProgram(p); let unit = 0;
     const bind = (n: string, x: WebGLTexture) => { if (u[n] == null) return; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, x); gl.uniform1i(u[n], unit++); gl.activeTexture(gl.TEXTURE0); };
     gl.uniform2f(u.uR, this.W, this.H); gl.uniform1f(u.t, t); bind('uT', this.tex.T);
-    if (u.uP) bind('uP', this.ready.get(this.pp(t))!);
-    if (u.uH) gl.uniform3fv(u.uH, this.hv(t));
+    if (u.uP && !un.uP) bind('uP', this.ready.get(this.pp(t))!);
     for (const k in un) {
       const v = un[k];
       if (v instanceof WebGLTexture) bind(k, v);
       else if (typeof v === 'number') gl.uniform1f(u[k], v);
+      else if (k === 't1' || k === 't2') gl.uniform1fv(u[k + '[0]'], v as number[]);
       else if (k === 'uB') gl.uniform4fv(u['uB[0]'], v as number[]);
       else { const l = (v as number[]).length; if (u[k] == null) continue; if (l === 2) gl.uniform2fv(u[k], v as number[]); else if (l === 3) gl.uniform3fv(u[k], v as number[]); else if (l === 4) gl.uniform4fv(u[k], v as number[]); else gl.uniformMatrix3fv(u[k], false, v as number[]); }
     }
@@ -151,7 +155,9 @@ export class Engine {
   }
 
   // ================= REGIA =================
-  scene(t: number) {
+  scene(T: number) {
+    if (T < HALF) { this.off = 0; this.first(T); return; }
+    this.off = HALF; const t = T - HALF;
     if (t < 1.52) this.s1(t);
     else if (t < 3.7) this.s2(t);
     else if (t < 5.42) this.s3(t);
@@ -163,10 +169,119 @@ export class Engine {
     else { if (t > 14.26) this.s12(t); if (t < 14.5) this.s11(t); }
   }
 
+  // ================= PRIMA METÀ (0–15 s) =================
+  first(t: number) {
+    if (t < 1.74) this.fA(t);
+    else if (t < 3.52) this.fB(t);
+    else if (t < 7.12) { if (t > 5.4) this.fD(t); if (t < 5.68) this.fC(t); }
+    else if (t < 8.84) this.fE(t);
+    else if (t < 12.29) { if (t > 10.4) this.fG(t); if (t < 10.66) this.fF(t); }
+    else this.fH(t);
+  }
+  // AMORE SOPPRESSO DA RABBIA REPRESSO: pressa
+  fA(t: number) {
+    const st = [0.32, 0.8, 1.32], lv = [0, 330, 610, 880]; let y = 0, sh = 0;
+    st.forEach((s, i) => { const k = P(t, s - 0.02, s + 0.08); y = mix(y, lv[i + 1], k * k * (3 - 2 * k)); if (t > s + 0.05) sh = Math.exp(-(t - s - 0.05) * 14) * Math.sin((t - s) * 70); });
+    const end = ei(P(t, 1.56, 1.72)); y = mix(y, 2000, end);
+    const am = [430, 270, 130, 44]; let h = am[0]; st.forEach((s, i) => { h = mix(h, am[i + 1], P(t, s - 0.02, s + 0.08)); });
+    const w = eo(P(t, 0, 0.2)), top = y + (y < 1 ? 150 * (1 - P(t, 0.3, 0.34)) : 0) + 24;
+    const cy = (top + h + 6) / 1080;
+    this.text(() => {
+      this.tx('AMORE', 540, top + h / 2, mix(820, 1000, w), h, 'r', {ref: 1000 / Math.max(h, 180)});
+      if (t > 0.3) this.tx('SOPPRESSO', 540, 180, 990, 220, 'g');
+      this.row(470, 200, [['DA', 0.78], ['RABBIA', 0.88]], t);
+      if (t > 1.3) this.tx('REPRESSO', 540, 745, 990, 220, 'b');
+    });
+    this.draw('A', t, {a: [0.5, cy, mix(0.36, 0.385, P(t, 0, 1.6)), y / 1080], b: [sh * 0.012, 0, 0, 0]});
+  }
+  // NO PRESSO POI FINIRÀ A SOGNARE IN GRANDE: volo tra le nuvole
+  fB(t: number) {
+    const o1 = ei(P(t, 2.5, 2.64)), wh = ei(P(t, 3.36, 3.52)), g = eo(P(t, 3.14, 3.4));
+    this.text(() => {
+      if (o1 < 1) this.cam(1 + o1 * 5, 540, 860, () => {
+        this.row(330, 260, [['NO', 1.74], ['PRESSO', 1.82]], t); this.row(1330, 280, [['POI', 2.14], ['FINIRÀ', 2.24]], t);
+      });
+      if (t > 2.6) {
+        this.row(300, 200, [['A', 2.62], ['SOGNARE', 2.72]], t);
+        const k = pop(t, 3.06); this.tx('IN', 540, 520, 300, 170 * k, 'g', {ref: 300 / 170});
+        if (t > 3.14) this.tx('GRANDE', 540, 1080, mix(520, 1010, g) * (1 + 0.25 * P(t, 3.3, 3.52)), mix(300, 860, g) * (1 + 0.25 * P(t, 3.3, 3.52)), 'r');
+      }
+    });
+    this.draw('B', t, {a: [eo(P(t, 1.74, 2.3)), (t - 1.7) * 0.42 + 0.5 * ei(P(t, 3.1, 3.52)), 0, wh * 1.6]});
+  }
+  // IL TRENO PROMESSO PER STAR BENE CON SÉ STESSO
+  fC(t: number) {
+    const K = 12, u = P(t, 3.3, 4.96), X = K - 11.5 * Math.pow(1 - u, 2.6), go = ei(P(t, 5.44, 5.68)), sk = -0.35 * Math.pow(1 - u, 1.6);
+    this.text(() => {
+      const o1 = 1 - ei(P(t, 4.8, 4.92)), of = -go * 1500;
+      if (o1 > 0.01) {
+        this.row(130, 170, [['IL', 3.46], ['TRENO', 3.64]], t, 'g', {k: o1}); if (t > 3.88) this.tx('PROMESSO', 540, 335, 960 * pop(t, 3.88, 0.12), 170 * o1, 'g', {sk, ref: 960 / 170});
+      } else { this.row(130, 170, [['CON', 4.92], ['SÉ', 5.18]], t, 'g', {x0: 60 + of, x1: 1020 + of}); this.tx('STESSO', 540 + of, 335, 960, 170 * pop(t, 5.32), 'g', {ref: 960 / 170}); }
+      if (t > 4.26) this.row(1620, 170, [['PER', 4.28], ['STAR', 4.42], ['BENE', 4.66]], t, 'g', {x0: 50 + of, x1: 900 + of});
+    });
+    this.draw('C', t, {a: [X + go * 1.5, K + 1.02, t, K]}, {blend: true});
+  }
+  // È SOPPRESSO ED È SULLE SUE GAMBE: le lettere si alzano in piedi
+  fD(t: number) {
+    const up = pop(t, 6.66, 0.24), fl = 1530, h = mix(150, 420, cl(up)), base = mix(fl, 1090, up);
+    this.text(() => {
+      const sq = eo(P(t, 5.96, 6.08));
+      this.row(mix(560, 200, sq), mix(330, 120, sq), [['È', 5.56]], t, 'r', {x0: 60, x1: 180});
+      if (t > 5.64) this.tx('SOPPRESSO', 625, mix(560, 200, sq), 790, mix(560, 120, sq) * pop(t, 5.64, 0.12), 'r', {ref: 790 / mix(560, 120, sq)});
+      this.row(mix(1000, 380, eo(P(t, 6.62, 6.8))), 190, [['ED', 6.0], ['È', 6.14]], t, 'r', {x0: 60, x1: 560});
+      this.row(mix(1000, 380, eo(P(t, 6.62, 6.8))), 190, [['SULLE', 6.22]], t, 'r', {x0: 610, x1: 1020}); 
+      if (t > 6.52 && t < 6.66) this.row(1330, 260, [['SUE', 6.52]], t, 'r'); else if (t >= 6.66) this.row(540, 110, [['SUE', 6.0]], t, 'r', {x0: 60, x1: 330});
+      if (t > 6.66) this.tx('GAMBE', 540, base - h / 2, 980, h, 'g');
+    });
+    this.draw('D', t, {a: [base / 1080, fl / 1080, P(t, 6.72, 6.85), eio(P(t, 6.98, 7.12))]});
+  }
+  // SI ERA CONCESSO UNA NOTTE D'ECCESSO: palla a specchi
+  fE(t: number) {
+    const z = ei(P(t, 8.6, 8.84)), o = 1 - z;
+    this.text(() => {
+      this.row(150, 150, [['SI', 7.12], ['ERA', 7.24]], t, 'g', {k: o}); if (t > 7.4) this.tx('CONCESSO', 540, 340, 960, 170 * pop(t, 7.4) * o, 'g', {ref: 960 / 170});
+      this.row(1330, 170, [['UNA', 7.79], ['NOTTE', 8.02]], t, 'g', {k: o});
+      if (t > 8.32) this.tx("D'ECCESSO", 540, 1580, 990, 260 * pop(t, 8.32, 0.12) * o, 'b', {ref: 990 / 260});
+    });
+    this.draw('E', t, {a: [mix(mix(0.02, 0.33, eo(P(t, 7.1, 7.5))), 4, z), P(t, 8.76, 8.84), 0.76, 0]});
+  }
+  // DEL RESTO ERA LEI → CHE SI FECE DA PADRE: tabellone
+  fF(t: number) {
+    const s1 = ['DEL', 'RESTO', 'ERA', 'LEI', ''], s2 = ['CHE', 'SI', 'FECE', 'DA', 'PADRE'];
+    const cell = (w: string, r: number, ch: string) => [...w].forEach((c, i) => this.tx(c, (0.02 + (i + 0.5) * 0.192) * 1080, (0.115 + (r + 0.5) * 0.31) * 1080, c === 'I' ? 70 : 148, 236, ch));
+    this.text(() => { s1.forEach((w, r) => cell(w, r, 'r')); s2.forEach((w, r) => cell(w, r, 'g')); });
+    this.draw('F', t, {t1: [8.74, 8.9, 9.16, 9.34, 99], t2: [9.5, 9.63, 9.75, 10.04, 10.16], a: [ei(P(t, 10.44, 10.66)) * 0.6, mix(1.06, 1, eo(P(t, 8.84, 9.4))) + 0.02 * (t - 8.8), 0, 0]}, {blend: true});
+  }
+  // NON HA MAI DOVUTO CHIEDERE PERMESSO: porte che si spalancano
+  fG(t: number) {
+    const cam = 6.6 * eo(P(t, 10.4, 12.0)) * 0.25 + 4.95 * Math.pow(P(t, 10.4, 11.62), 0.95);
+    this.text(() => {
+      this.row(170, 170, [['NON', 10.58], ['HA', 10.7], ['MAI', 10.84]], t); if (t > 10.98) this.tx('DOVUTO', 540, 375, 960, 180 * pop(t, 10.98), 'g', {ref: 960 / 180});
+      if (t > 11.4) this.tx('CHIEDERE', 540, 1475, 960, 180 * pop(t, 11.4), 'g', {ref: 960 / 180}); if (t > 11.78) this.tx('PERMESSO', 540, 1690, 990, 200 * pop(t, 11.78, 0.12), 'g', {ref: 990 / 200});
+    });
+    this.draw('G', t, {uP: this.ready.get(this.pp(t, CLIPG))!, a: [cam, 0.5, 0.56, 0.36]});
+  }
+  // CI HO FATTO DA SPECCHIO SUL COMPORTAMENTO ALLE AULE: riflesso, griglia di specchi, ritorno a lui
+  fH(t: number) {
+    const k = eio(P(t, 13.26, 13.5)), q = eo(P(t, 12.29, 12.55));
+    this.text(() => {
+      const w1 = 1 - ei(P(t, 13.24, 13.32));
+      this.row(120, 140, [['CI', 12.25], ['HO', 12.32], ['FATTO', 12.4]], t, 'r', {k: w1}); if (t > 12.78) this.row(300, 130, [['DA', 12.78]], t, 'r', {k: w1, x0: 60, x1: 330});
+      if (t > 12.97) this.tx('SPECCHIO', 540, 1062, 1000, 180 * pop(t, 12.97, 0.12), 'r', {ref: 1000 / 180});
+      const o = 1 - ei(P(t, 14.6, 14.74));
+      this.row(130, 150, [['SUL', 13.32]], t, 'g', {k: o, x0: 60, x1: 420}); if (t > 13.46) this.tx('COMPORTAMENTO', 540, 335, mix(400, 1000, pop(t, 13.46)), 210 * o, 'g');
+      this.row(1720, 190, [['ALLE', 14.08], ['AULE', 14.35]], t, 'g', {k: o});
+    });
+    this.draw('HH', t, {uP: this.ready.get(this.pp(t, CLIPH))!, a: [k * 1.25, 0, 1 + eo(P(t, 13.46, 13.8)) + eo(P(t, 14.06, 14.45)), 0], b: [q, q * 0.9, 0.5, mix(0.5, 0.355, q)]});
+    // iride: torna lui, nella stessa inquadratura con cui parte la scena dopo
+    const ir = eio(P(t, 14.6, 14.92));
+    if (ir > 0) { this.text(() => 0); this.draw('IRIS', t, {a: [0.5, 0.7, 0.36, ir * 1.15]}, {blend: true}); }
+  }
+
   // 1 — SE LA VIVE COME NON BASTASSE: la scritta non basta mai, continua a moltiplicarsi dietro di lui
   s1(t: number) {
-    const z = ei(P(t, 1.12, 1.52)), sc = mix(0.4, 0.46, eo(P(t, 0, 1.2))) * (1 + 0.05 * (1 - eo(P(t, 0.96, 1.3))) * (t > 0.96 ? 1 : 0));
-    const Z = Math.pow(26, z), hx = 0.5, hy = 0.735;
+    const z = ei(P(t, 1.12, 1.52)), sc = mix(0.36, 0.385, eo(P(t, 0, 1.2))) * (1 + 0.05 * (1 - eo(P(t, 0.96, 1.3))) * (t > 0.96 ? 1 : 0));
+    const Z = Math.pow(26, z), hx = 0.5, hy = 0.70;
     const fx = hx, fy = hy + sc * 0.17; // punto sul berretto
     const mv = (v: number, f: number, g: number) => g + (v - f) * Z;
     const gy = mix(fy, 0.889, z), cx = mv(hx, fx, 0.5), cy = mv(hy, fy, gy);
@@ -176,7 +291,7 @@ export class Engine {
         if (q < 1) {
           const up = -q * 900;
           this.row(230 + up, 320, [['SE', 0.12], ['LA', 0.2]], t, 'r');
-          const v = pop(t, 0.32); this.tx('VIVE', 540, 420 + 210 * v + up, 980, 420 * v, 'r', {ref: 980 / 420});
+          const v = pop(t, 0.32); this.tx('VIVE', 540, 410 + 185 * v + up, 980, 370 * v, 'r', {ref: 980 / 370});
         }
         if (q > 0) for (let i = 0; i < 9; i++) { // fisarmonica di righe
           const ph = (n: number) => { const k = n - (t - 0.94) * 2.6; return 150 * k + 46 * Math.sin(k * 1.15 + 1) + (1 - q) * 1500; };
@@ -185,8 +300,8 @@ export class Engine {
       };
       this.cam(Z > 1 ? Math.pow(Z, 0.5) : 1, 540, fy * 1080, back_);
       this.cam(Math.pow(Z, 0.8), 540, fy * 1080, () => {
-        this.row(1350, 200, [['COME', 0.48], ['NON', 0.78]], t);
-        this.tx('BASTASSE', 540, 1595, mix(300, 980, pop(t, 0.96, 0.2)) * (t > 0.96 ? 1 : 0), 220, 'g');
+        this.row(1455, 170, [['COME', 0.48], ['NON', 0.78]], t);
+        this.tx('BASTASSE', 540, 1665, mix(300, 980, pop(t, 0.96, 0.2)) * (t > 0.96 ? 1 : 0), 220, 'g');
       });
     });
     this.draw('S1', t, {a: [cx, cy, sc * Z, 0], b: [1 - z, Math.pow(P(t, 1.38, 1.5), 2), 0, 0]});
@@ -339,7 +454,7 @@ export class Engine {
         this.tx('SPERANZA', 540, 630, mix(700, 970, pop(t, 12.14)), t > 12.14 ? 330 : 0, 'r');
       });
     });
-    this.draw('S9', t, {a: [0.5, mix(0.86, 0.82, P(t, 11.72, 12.6)), mix(0.4, 0.44, P(t, 11.72, 12.6)), 0], b: [mix(0.15, 0.85, eio(P(t, 11.7, 12.6))), 0.48, cl(L, 0, 1.2), 0]});
+    this.draw('S9', t, {a: [0.5, mix(0.86, 0.83, P(t, 11.72, 12.6)), mix(0.37, 0.4, P(t, 11.72, 12.6)), 0], b: [mix(0.15, 0.85, eio(P(t, 11.7, 12.6))), 0.48, cl(L, 0, 1.2), 0]});
   }
 
   // 10 — OMBRE: lettere vere in 3D, il sole gira
@@ -359,12 +474,12 @@ export class Engine {
       this.row(215, 190, [['DI', 13.18], ['PASSATI', 13.32]], t, 'r');
       const w = pop(t, 13.72, 0.18);
       if (t > 13.72) {
-        this.tx('IRRIPETIBILI', 540, 1335, mix(300, 1000, w), 250, 'g');
-        for (let i = 1; i < 4; i++) { const s = 13.72 + i * 0.14; if (t > s) this.tx('IRRIPETIBILI', 540, 1335 + 125 + i * 78 - 20, 1000, 56 * pop(t, s), i % 2 ? 'b' : 'g', {ref: 1000 / 56}); }
+        this.tx('IRRIPETIBILI', 540, 1440, mix(300, 1000, w), 250, 'g');
+        for (let i = 1; i < 4; i++) { const s = 13.72 + i * 0.14; if (t > s) this.tx('IRRIPETIBILI', 540, 1440 + 125 + i * 78 - 20, 1000, 56 * pop(t, s), i % 2 ? 'b' : 'g', {ref: 1000 / 56}); }
       }
     });
-    const un: Record<string, number | number[] | WebGLTexture> = {a: [sp, mix(0.78, 0.74, P(t, 13.24, 14.4)), mix(0.44, 0.48, P(t, 13.24, 14.4)), 0], b: [P(t, 13.2, 13.62) * 6.5, out * 1.6, 0, 0]};
-    for (let k = 1; k <= 6; k++) { un['e' + k] = this.ready.get(this.pp(t - k * 0.3))!; un['g' + k] = this.hv(t - k * 0.3); }
+    const un: Record<string, number | number[] | WebGLTexture> = {a: [sp, mix(0.65, 0.615, P(t, 13.24, 14.4)), mix(0.37, 0.395, P(t, 13.24, 14.4)), 0], b: [P(t, 13.2, 13.62) * 6.5, out * 1.6, 0, 0]};
+    for (let k = 1; k <= 6; k++) { un['e' + k] = this.ready.get(this.pp(t - k * 0.3))!; }
     this.draw('S11', t, un, {blend: true});
   }
 
@@ -381,16 +496,30 @@ export class Engine {
   }
 
   // quanti sotto-fotogrammi per la sfocatura di movimento
-  sub(t: number) { return (t > 1.5 && t < 3.72) || (t > 10.98 && t < 11.76) || (t > 12.6 && t < 13.24) ? 3 : 5; }
+  sub(T: number) { const t = T - HALF; return T < HALF ? (T > 1.7 && T < 3.55 ? 4 : 5) : (t > 1.5 && t < 3.72) || (t > 10.98 && t < 11.76) || (t > 12.6 && t < 13.24) ? 3 : 5; }
+
+  /** immagini che servono all'istante T */
+  needs(T: number): string[] {
+    const t = T - HALF, o: string[] = [];
+    if (T < HALF) {
+      if (T < 1.76) o.push(this.pp(T, 0));
+      if (T > 3.4 && T < 5.75) o.push(this.pp(T, 0));
+      if (T > 10.4 && T < 12.3) o.push(this.pp(T, CLIPG));
+      if (T > 12.2) o.push(this.pp(T, CLIPH));
+      if (T > 14.58) o.push(this.pp(T, 0));
+      return o;
+    }
+    if (t < 1.6 || (t > 3.6 && t < 5.5) || (t > 6.1 && t < 7.7) || (t > 11.7 && t < 12.7) || t > 13.2) o.push(this.pp(t, HALF));
+    if (t > 13.2) for (let k = 1; k <= 6; k++) o.push(this.pp(t - k * 0.3, HALF));
+    if (t > 8.8 && t < 11.05) o.push(`reel/f/${String(this.ff(t)).padStart(3, '0')}.webp`);
+    return o;
+  }
 
   async frame(f: number, subs?: number) {
     const t = f / FPS, gl = this.gl;
-    const need = new Set<string>();
-    if (t < 1.6 || (t > 3.6 && t < 5.5) || (t > 6.1 && t < 7.7) || (t > 11.7 && t < 12.7) || t > 13.2) for (const d of [0, 0.5 / FPS]) need.add(this.pp(t + d));
-    if (t > 13.2) for (let k = 1; k <= 6; k++) for (const d of [0, 0.5 / FPS]) need.add(this.pp(t + d - k * 0.3));
-    const fl = new Set<string>(); if (t > 8.8 && t < 11.05) for (const d of [0, 0.5 / FPS]) fl.add(`reel/f/${String(this.ff(t + d)).padStart(3, '0')}.webp`);
-    await Promise.all([...[...need].map((x) => this.img(x, true)), ...[...fl].map((x) => this.img(x))]);
-    for (const [k, x] of this.ready) if (/\/(p|f)\//.test(k) && !need.has(k) && !fl.has(k) && this.ready.size > 40) { gl.deleteTexture(x); this.ready.delete(k); this.frames.delete(k); }
+    const need = new Set([...this.needs(t), ...this.needs(Math.min(t + 0.5 / FPS, DUR - 1e-4))]);
+    await Promise.all([...need].map((x) => this.img(x, x.includes('/q/'))));
+    for (const [k, x] of this.ready) if (/\/(q|f)\//.test(k) && !need.has(k) && this.ready.size > 24) { gl.deleteTexture(x); this.ready.delete(k); this.frames.delete(k); }
     const N = subs ?? this.sub(t);
     gl.viewport(0, 0, this.W, this.H);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.acc); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -401,7 +530,7 @@ export class Engine {
       this.post(t, this.tex.F, 0, 0, true); gl.disable(gl.BLEND);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    let hit = 0; for (const h of [0.96, 1.86, 2.7, 4.28, 4.94, 5.62, 6.66, 8.66, 10.48, 11.32, 12.14, 12.8, 13.72, 14.34]) if (t >= h) hit = Math.max(hit, Math.exp(-(t - h) * 16));
+    let hit = 0; for (const h of [...[0.32, 0.8, 1.32, 3.18, 5.68, 6.7, 8.36, 9.42, 10.24, 11.82, 13.01, 13.5].map((x) => x - HALF), 0.96, 1.86, 2.7, 4.28, 4.94, 5.62, 6.66, 8.66, 10.48, 11.32, 12.14, 12.8, 13.72, 14.34]) if (t - HALF >= h) hit = Math.max(hit, Math.exp(-(t - HALF - h) * 16));
     this.post(t, this.tex.A, 0.0015 + 0.013 * hit, 0.075, false); gl.finish();
   }
   post(t: number, src: WebGLTexture, ca: number, gn: number, raw: boolean) {
