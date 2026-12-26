@@ -1,0 +1,346 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><title>Punto · IO · DIO</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="1920" height="1080"></canvas><script>
+/* Un punto diventa IO, IO diventa DIO.
+   Tutto è funzione pura di t: window.seek(t) ridisegna da zero, nessuno stato fra i fotogrammi. */
+const G=/*GLYPHS*/;
+const K='#0a0a0a',W='#ffffff',R='#ff3b14',L='#bdb2ff';
+const DUR=19.35, cv=document.getElementById('c'), main=cv.getContext('2d',{alpha:false});
+let c=main;
+// ── tempo ──
+const cl=x=>x<0?0:x>1?1:x, P=(t,a,d)=>cl((t-a)/d), mix=(a,b,u)=>a+(b-a)*u;
+const out=x=>x>=1?1:x<=0?0:(1-2**(-10*x))/(1-2**-10), inn=x=>1-out(1-x);
+const io=x=>x<.5?inn(x*2)/2:.5+out(x*2-1)/2;
+const io3=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2;
+const spr=(t,w)=>t<=0?0:1-(1+w*t)*Math.exp(-w*t);           // molla a smorzamento critico
+const O=(t,a,d)=>out(P(t,a,d)), I=(t,a,d)=>inn(P(t,a,d)), IO=(t,a,d)=>io(P(t,a,d)), S=(t,a,d)=>io3(P(t,a,d));
+// ── forme ──
+const poly=p=>{c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.closePath()};
+const fill=(col,f)=>{c.fillStyle=col;c.beginPath();f();c.fill()};
+const rect=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x-w/2,y-h/2,w,h)};
+const pill=(col,x,y,w,h,r=1e9)=>fill(col,()=>c.roundRect(x-w/2,y-h/2,w,h,Math.max(0,Math.min(r,w/2,h/2))));
+const disc=(col,x,y,r)=>{if(r>0)fill(col,()=>c.arc(x,y,r,0,7))};
+const ring=(col,x,y,r,q)=>{if(r>0)fill(col,()=>{c.arc(x,y,r,0,2*Math.PI);if(q>0){c.moveTo(x+q,y);c.arc(x,y,q,0,2*Math.PI,true)}})};
+const at=(x,y,s,rot,f)=>{c.save();c.translate(x,y);if(rot)c.rotate(rot);if(Array.isArray(s))c.scale(s[0],s[1]);else c.scale(s,s);f();c.restore()};
+// ── testo (contorni veri, altezza maiuscola = 1) ──
+const TR=-.035;
+const lay=s=>{let x=0;const g=[];for(const ch of s){if(ch===' '){x+=.3;continue}g.push([ch,x]);x+=G[ch].a+TR}
+  const f=G[s[0]].c,l=G[s[s.length-1]];const x0=Math.min(...f.flat().map(p=>p[0])),x1=g[g.length-1][1]+Math.max(...l.c.flat().map(p=>p[0]));
+  return{g,x0,w:x1-x0}};
+const LC={},T=s=>LC[s]||(LC[s]=lay(s));
+const fit=(s,w,h)=>Math.min(w/T(s).w,h);
+// centrato su x, base a y; sy apre in altezza dalla base
+const text=(s,x,y,h,col,sy=1,al=.5)=>{if(sy<=.002)return;const l=T(s);at(x-l.w*h*al,y,[h,h*sy],0,()=>fill(col,()=>{for(const[ch,gx]of l.g)for(const k of G[ch].c)poly(k.map(p=>[p[0]+gx-l.x0,p[1]]))}))};
+// ── D I O: le tre forme del film, H=1, centro (0,0) ──
+const ST=.276, DW=.89, OW=1.03, GAP=.095, HW=DW+ST+OW+2*GAP;
+const XD=-HW/2+DW/2, XI=-HW/2+DW+GAP+ST/2, XO=HW/2-OW/2;
+const dpath=(w,h,st)=>{ // D con angoli di sinistra vivi: gambo + mezzo cerchio
+  const r=h/2;c.moveTo(-w/2,-r);c.lineTo(w/2-r,-r);c.arc(w/2-r,0,r,-Math.PI/2,Math.PI/2);c.lineTo(-w/2,r);c.closePath();
+  if(st<r-.001){const q=r-st;c.moveTo(-w/2+st,-q);c.lineTo(-w/2+st,q);c.lineTo(w/2-r,q);c.arc(w/2-r,0,q,Math.PI/2,-Math.PI/2,true);c.closePath()}};
+const drawD=(col,x,y,H,rot=0,st=ST,sx=1)=>at(x,y,[H*sx,H],0,()=>at(0,0,1,rot,()=>fill(col,()=>dpath(DW,1,st))));
+const hero=(x,y,H,cd,ci,co,s=1)=>{if(s<=.002)return;at(x,y,s,0,()=>{drawD(cd,XD*H,0,H);rect(ci,XI*H,0,ST*H,H);ring(co,XO*H,0,OW*H/2,(OW/2-ST)*H)})};
+const bg=col=>{c.fillStyle=col;c.fillRect(-960,-540,1920,1080)};
+const step=(t,arr,v,d=.17,lead=.06)=>{let r=v[0];for(let i=1;i<arr.length;i++)r+=(v[i]-v[i-1])*O(t,arr[i]-lead,d);return r};
+
+// ═══ 1 · punto → linea → piano · colonna di parole ═══
+const A=[['NON',.52,W],["C'È",.92,K],['NULLA',1.1,W],['POSSAN',1.36,K],['FARE',1.64,W],['PER',1.84,K],['FERMARMI',2.04,W]];
+let yy=0;for(const a of A){a.h=fit(a[0],1660,760);yy+=a.h;a.y=yy;a.m=yy-a.h/2;yy+=70}
+const H1=720, IOw=ST+GAP+OW, IX=(-IOw/2+ST/2)*H1, OX=(IOw/2-OW/2)*H1;
+function s1(t){
+  bg(W);
+  const a=S(t,.05,.16), b=IO(t,.24,.24);
+  const w=mix(300,2600,a), h=mix(mix(300,22,a),1300,b);
+  pill(R,0,0,w,h,b>0?h/2*(1-b):1e9);
+  if(t<.42)return;
+  const cam=step(t,A.map(a=>a[1]),A.map(a=>a.m));
+  const F=A[6], lf=T('FERMARMI'), ix=(-lf.w/2+lf.w-ST/2)*F.h;   // la I finale di FERMARMI
+  const z=S(t,2.42,.2), sc=mix(1,H1/F.h,z)*(1+.03*cl((t-.5)/2)*(1-z));
+  at(mix(0,IX,z)-ix*sc*z, -cam*sc, sc, 0,()=>{
+    for(const q of A){const u=O(t,q[1]-.07,.13);
+      if(q!==F)text(q[0],0,q.y,q.h,q[2],u);
+      else{const x0=-lf.w/2*q.h;
+        if(z<=0)text(q[0],0,q.y,q.h,q[2],u);
+        else{text('FERMARM',x0-1100*z*z,q.y,q.h,q[2],1,0);if(t<2.93)rect(W,ix,q.y-q.h/2,ST*q.h,q.h)}}}
+  });
+  // la O arriva rotolando e si apre
+  const k=O(t,2.55,.2), op=O(t,2.6,.2);
+  if(t<2.93)ring(W,mix(1500,OX,k),0,OW/2*H1,(OW/2-ST)*H1*op);
+}
+// ═══ 2 · la I si apre in un piano, la O rotola e cambia forma ═══
+const B=[['NON',2.98],['HO',3.14],['SCELTO',3.28],['PERCHÉ',3.56],['È',3.78],['TUTTO',3.98],['UN',4.16],['PIANO',4.34],['DI',4.48]];
+const H2=335, BASE=180, RB=125, H2D=620; let xx=0;
+for(const b of B){b.w=T(b[0]).w*H2;b.x=xx+b.w/2;xx+=b.w+130}
+const HX=xx+HW*H2D/2+60;
+const SH=[0,4,3,0,6,5,3,4,8,0];                       // forma della palla per ogni parola (0 = cerchio)
+const rad=(n,th)=>{if(!n)return 1;const q=2*Math.PI/n,a=((th%q)+q)%q;return Math.cos(Math.PI/n)/Math.cos(a-Math.PI/n)*(n===3?1.25:n===4?1.12:1.05)};
+function s2(t){
+  const pl=IO(t,2.93,.17);                            // piano bianco che nasce dalla I
+  const gx0=OX, roll=O(t,3.0,.2);
+  const starts=B.map(b=>b[1]);
+  // pallina: sempre appena davanti all'ultima parola
+  let bx=0;B.forEach((b,i)=>{const tx=b.x+b.w/2+RB+45,pv=i?B[i-1].x+B[i-1].w/2+RB+45:-200;bx+=(i?tx-pv:tx)*O(t,b[1]-.09,.17)});
+  const e=S(t,4.6,.16), ohx=HX+XO*H2D, by0=BASE-RB; bx=mix(bx,ohx,e);
+  let cam=0;B.forEach((b,i)=>{const p=b.x+70,pv=i?B[i-1].x+70:0;cam+=(p-pv)*(i?O(t,b[1]-.08,.2):1)});
+  cam=mix(cam,HX,S(t,4.56,.2));
+  const camy=mix(0,BASE-H2D/2,S(t,4.56,.2));
+  if(pl<1){bg(R);
+    if(t<3.1)ring(W,OX,0,OW/2*H1,(OW/2-ST)*H1)}
+  const pw=mix(ST*H1,2*(960+Math.abs(IX))+40,pl), ph=mix(H1,1100,pl);
+  c.save();c.beginPath();c.rect(IX-pw/2,-ph/2,pw,ph);c.clip();bg(W);
+  at(-cam,-camy,1,0,()=>{
+    const ln=O(t,3.0,.16), sh=1-S(t,4.6,.17);
+    // linea: nasce dalla palla e corre davanti
+    const x1=mix(gx0+cam,cam+1100,ln), x0=mix(gx0+cam,cam-1100,ln);
+    // chiudendosi, la linea diventa la I (ruota in piedi)
+    const ixh=HX+XI*H2D, up=S(t,4.62,.16);
+    if(ln>0&&up<1)rect(K,mix(mix((x0+x1)/2,ixh,1-sh),ixh,up),BASE+9*(1-up),Math.max((x1-x0)*sh,H2D*.5*(1-up)),18);
+    if(t>4.6)at(ixh,BASE,1,-Math.PI/2*(1-up),()=>{c.fillStyle=K;c.fillRect(-ST*H2D/2,-H2D*O(t,4.62,.12),ST*H2D,H2D*O(t,4.62,.12))});
+    B.forEach((b,i)=>text(b[0],b.x-700*S(t,4.6,.26),BASE,H2,K,O(t,i?b[1]-.06:2.95,.11)));
+    // la D si gonfia dal suo gambo
+    const dv=S(t,4.66,.16);
+    if(t>4.62){const g=O(t,4.62,.1);
+      c.save();c.beginPath();c.rect(HX+XD*H2D-DW*H2D/2,BASE-H2D*g,DW*H2D+4,H2D*g+1);c.clip();
+      at(HX+XD*H2D-DW*H2D/2,BASE-H2D/2,[mix(ST/DW,1,dv),1],0,()=>drawD(K,DW*H2D/2,0,H2D,0,mix(.5,ST,dv)));c.restore()}
+    // palla → O
+    let n0=0,n1=0,u=1;B.forEach((b,i)=>{if(t>b[1]-.1){n0=n1;n1=SH[i];u=O(t,b[1]-.1,.13)}});
+    if(t>4.6){n0=n1;n1=0;u=S(t,4.58,.08)}
+    const r=mix(mix(OW/2*H1,RB,roll),OW/2*H2D,e), rot=(bx/RB)*1.0*(1-e), pts=[];let low=0;
+    for(let i=0;i<120;i++){const th=i/120*2*Math.PI,q=r*mix(rad(n0,th),rad(n1,th),u),x=q*Math.cos(th+rot),y=q*Math.sin(th+rot);pts.push([x,y]);low=Math.max(low,y)}
+    const px=mix(gx0+cam,bx,roll), oy=BASE-H2D/2, py=mix(mix(0,BASE-low,roll),oy,e);
+    const hole=mix((OW/2-ST)*H1*(1-O(t,2.98,.13)),(OW/2-ST)*H2D,S(t,4.68,.12));
+    fill(R,()=>{poly(pts.map(p=>[p[0]+px,p[1]+py]));if(hole>.5){c.moveTo(px+hole,py);c.arc(px,py,hole,0,2*Math.PI,true)}});
+  });
+  c.restore();
+}
+// ═══ 3 · 2D → 3D: ogni parola è un piano del palazzo ═══
+const heroShape=(H)=>{const N=48,o=[],D=[],q=.5-ST,cx=XD+DW/2-.5;
+  const arc=(x,r,a,b,n)=>{const p=[];for(let i=0;i<=n;i++){const h=a+(b-a)*i/n;p.push([x+r*Math.cos(h),r*Math.sin(h)])}return p};
+  D.push([[XD-DW/2,-.5],...arc(cx,.5,-Math.PI/2,Math.PI/2,24),[XD-DW/2,.5]]);
+  D.push([[XD-DW/2+ST,-q],[XD-DW/2+ST,q],...arc(cx,q,Math.PI/2,-Math.PI/2,20)]);
+  const sc=k=>k.map(l=>l.map(p=>[p[0]*H,(p[1]-.5)*H]));
+  return[{c:sc(D)},{c:sc([[[XI-ST/2,-.5],[XI+ST/2,-.5],[XI+ST/2,.5],[XI-ST/2,.5]]])},{o:1,c:sc([arc(XO,OW/2,0,2*Math.PI*(N-1)/N,N-1),arc(XO,OW/2-ST,0,-2*Math.PI*(N-1)/N,N-1)])}]};
+const wordShape=(s,w,hm)=>{const l=T(s),h=fit(s,w,hm);return{h,g:l.g.map(([ch,x])=>({c:G[ch].c.map(k=>k.map(p=>[(p[0]+x-l.x0-l.w/2)*h,p[1]*h]))}))}};
+const FL=[['DIO',4.6],['NON HO',5.04],['SCELTA',5.42],['PERCHÉ È',5.76],['TUTTO',6.16],['UN PIANO',6.4],['DI',6.7],['DIO',6.94]];
+let fy=0;for(const f of FL){if(f[0]==='DIO'){f.h=H2D;f.g=heroShape(H2D)}else{const q=wordShape(f[0],HW*H2D,430);f.h=q.h;f.g=q.g}f.y=-fy;f.m=-(fy+f.h/2);fy+=f.h+34}
+const FO=1900;
+function s3(t){
+  bg(W);
+  const o3=S(t,4.98,.2); rect(L,0,H2D/2-(H2D/2)*o3,1920,1090*o3);     // il piano si apre dalla linea di base
+  const dep=560*O(t,5.0,.4)*(1-S(t,7.12,.26)), flat=1-S(t,7.1,.28), en=S(t,5.0,.34)*flat;
+  const sw=step(t,FL.map(f=>f[1]),[0,-1,-.45,.2,.75,.35,-.35,-.7],.5,.08);
+  const yaw=(sw*.62+.05*Math.sin(t*2.2))*en, pit=.2*en;
+  const cam=step(t,FL.map(f=>f[1]),FL.map(f=>f.m),.24,.1), dist=FO*(1+.16*en);
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit);
+  const pr=(x,y,z)=>{y-=cam;z-=dep/2;const X=x*cy+z*sy,Z=-x*sy+z*cy,Y=y*cp+Z*sp,Q=Z*cp-y*sp,k=FO/(dist+Q+dep/2);return[X*k,Y*k,Q]};
+  const dn=700*S(t,7.06,.28);                         // i piani sotto scendono fuori campo
+  for(const f0 of FL){const f={...f0,y:f0.y+(f0===FL[7]?0:dn)},g=f[1]===4.6?1:O(t,f[1]-.08,.15);if(g<=.01||f.y-f.h-cam>1000||Math.abs(f.m-cam)>2100)continue;
+    const gl=f.g.map(q=>({q,z:pr(q.c[0][0][0],f.y,0)[2]})).sort((a,b)=>b.z-a.z);
+    for(const{q}of gl){
+      if(dep>2){const sd=[];
+        for(const k of q.c)for(let i=0;i<k.length;i++){const a=k[i],b=k[(i+1)%k.length];if(a[0]===b[0]&&a[1]===b[1])continue;
+          const p=[pr(a[0],f.y+a[1]*g,0),pr(b[0],f.y+b[1]*g,0),pr(b[0],f.y+b[1]*g,dep),pr(a[0],f.y+a[1]*g,dep)];
+          sd.push([p,(p[0][2]+p[1][2]+p[2][2]+p[3][2]),Math.abs(b[1]-a[1])>Math.abs(b[0]-a[0])])}
+        sd.sort((a,b)=>b[1]-a[1]);
+        c.lineWidth=1.2;for(const[p,,v]of sd){c.fillStyle=c.strokeStyle=q.o?(v?K:W):(v?R:W);c.beginPath();poly(p);c.fill();c.stroke()}}
+      fill(q.o?R:K,()=>{for(const k of q.c)poly(k.map(p=>pr(p[0],f.y+p[1]*g,0)))});
+    }}
+}
+// ═══ 4 · la D ruota: arco → navata → cattedrale ═══
+const AR=[['NON HAI',7.46,K,W],['SCELTA',7.7,R,W],['PERCHÉ È',7.98,W,K],['TUTTO',8.4,K,W],['UN PIANO',8.58,L,K],['DI',8.9,R,W]];
+const VX=0,VY=140, Hc=1500, AY=190;                          // H della D-arco a piena misura
+function s4(t){
+  bg(L);
+  const go=S(t,7.36,.2), fl=1-O(t,7.36,.13);
+  // I e O escono di lato spinte dall'arco
+  const push=I(t,7.36,.16)*1500+go*300;
+  if(t<7.56){rect(K,XI*H2D+push,0,ST*H2D,H2D);ring(R,XO*H2D+push,0,OW/2*H2D,(OW/2-ST)*H2D)}
+  const dW=O(t,9.16,.2);
+  for(let k=0;k<AR.length;k++){const a=AR[k];if(t<a[1]-.1)continue;
+    let s=k?O(t,a[1]-.07,.2):1; s*=1+.05*cl((t-a[1])/.4);
+    for(let j=k+1;j<AR.length;j++)s*=1+.42*O(t,AR[j][1]-.07,.26);
+    s*=1+.6*dW;
+    if(!k){const x=mix(XD*H2D,0,go),y=mix(0,AY,go),H=mix(H2D,Hc,go)*s;
+      at(x,y,1,0,()=>drawD(a[2],0,0,H,-Math.PI/2*go,mix(ST,.5,S(t,7.4,.12))))}
+    else at(VX,VY,s,0,()=>drawD(a[2],0,AY-VY,Hc,-Math.PI/2,.5));
+    const u=O(t,a[1]-.05,.12), h=fit(a[0],1240,480);
+    if(s<4&&(k||t>7.45))at(VX,VY,s,0,()=>text(a[0],0,h/2+10,h,a[3],k?u:O(t,7.45,.1)));
+  }
+  // ultimo arco, bianco: riempie lo schermo e contiene DIO
+  if(dW>0){at(VX,VY,dW*2.6,0,()=>drawD(W,0,AY-VY,Hc,-Math.PI/2,.5));cath(t)}
+}
+const COL=[-3,-2,-1,1,2,3];
+function cath(t){
+  const m=S(t,9.6,.24), tw=S(t,10.1,.22), cz=S(t,10.5,.26), z=1+.05*S(t,9.3,1.3)*(1-cz), H=680, s0=O(t,9.17,.2);
+  const yb=430, ent=60;                               // base colonne, trabeazione
+  at(0,-10*m*(1-cz),s0*z,0,()=>{
+    // D → cupola
+    const rx=mix(XD*H,0,m), ry=mix(0,ent+38-285,m), dh=mix(H,640,m), sq=1-cz;
+    if(sq>.01)at(rx,mix(ry,60,cz),[1,sq],0,()=>drawD(K,0,mix(0,0,m),dh,-Math.PI/2*m,mix(ST,.13,m)));
+    // O → rosone, poi due dischi della bilancia
+    const oy=mix(mix(0,-150,m),190,cz), or=mix(mix(OW/2*H,150,m),110,cz), oq=mix(mix((OW/2-ST)*H,66,m),0,cz);
+    for(const q of cz>0?[-1,1]:[1])ring(R,mix(XO*H,0,m)+q*640*cz,oy,or,oq);
+    // I → colonne → pilastro
+    const top=mix(ent+30,60,cz);
+    for(const k of COL){const x=mix(XI*H,k*112-Math.sign(k)*30,m)*(1-cz), w=mix(ST*H,64,m), hh=mix(H,yb-top,m), y=mix(0,(yb+top)/2,m);
+      rect(K,x,y,mix(w,70,cz),hh+cz*0)}
+    // trabeazione e gradini
+    if(m>0){rect(K,0,mix(ent+15,60,cz),mix(800,1280,cz)*m,mix(46,40,cz));
+      rect(K,0,yb+20,1040*m*(1-cz),40);rect(K,0,yb+68,1240*O(t,9.72,.2)*(1-cz),40)}
+    // campanili: due I che salgono, due mezze D in cima
+    if(tw>0)for(const q of[-1,1]){const h=640*tw*(1-cz);if(h<1)continue;
+      const x=q*mix(690,640,cz);c.fillStyle=K;c.fillRect(x-85,yb+88-h,170,h);
+      at(x,yb+92-h,1,-Math.PI/2,()=>fill(R,()=>{c.arc(0,0,85*tw*(1-cz),-Math.PI/2,Math.PI/2)}));
+      disc(W,x,yb+190-h,38*O(t,10.2,.2)*(1-cz));rect(W,x,yb+400-h,38,150*O(t,10.24,.2)*(1-cz))}
+  });
+}
+// ═══ 5 · bilancia ═══
+function s5(t){
+  bg(W);
+  const k=S(t,11.72,.17);                             // la trave si gonfia e diventa interruttore
+  let an=0;const tl=[[10.82,-9],[10.95,8],[11.08,-3],[11.26,2.2],[11.52,0]];tl.forEach((a,i)=>an+=(a[1]-(i?tl[i-1][1]:0))*O(t,a[0],i>2?.3:.2));an*=(1-k)*Math.PI/180;
+  const by=mix(60,0,k);
+  rect(K,0,mix(245,730,k),70,370);
+  const h=fit('GIUDICHERÒ',1500,400), gu=O(t,10.93,.16), up=300*gu;
+  at(0,by,1,an,()=>{
+    const kk=1-k, dn=230*k;
+    text('E',mix(-520,-410,gu),-20-up+k*(up+120),mix(270,230,gu),K,O(t,10.76,.12)*(1-.75*k));
+    text('NON',mix(330,190,gu),-20-up+k*(up+120),mix(270,230,gu),K,O(t,10.86,.12)*(1-.75*k));
+    text('GIUDICHERÒ',0,-20-18*gu+dn,h,K,gu*(1-.4*k));
+    pill(K,0,0,mix(1280,1794,k),mix(40,644,k),mix(0,322,k));
+  });
+  const pul=1+.1*(spr(t-11.26,30)-spr(t-11.38,16));
+  for(const q of[-1,1]){const x=q*640*Math.cos(an),y=by+q*640*Math.sin(an);
+    disc(R,mix(x,-575,k),mix(y+130,0,k),mix(110*(q<0?pul:2-pul),276,k))}
+}
+// ═══ 6 · interruttore I/O: il pomello cancella e scrive ═══
+const U=[['PERCHÉ',11.86],['A ME',12.16],['NON',12.36],['HANNO',12.54],['CHIESTO',12.78],['IL LAVORO',13.08],['DI UN',13.36],['DIO',13.66]];
+const HU=480;
+function s6(t){
+  bg(W);
+  const lil=[0,0,1,0,1,0,1,0];                        // binario nero / lilla
+  let kx=-500,cur=0;U.forEach((u,i)=>{if(i){const q=S(t,u[1]-.12,.13);kx+=(i%2?1000:-1000)*q;if(q>0)cur=i}});
+  // l'ultimo scatto porta il pomello al posto della O
+  const dio=S(t,13.66-.12,.13), sq=S(t,13.93,.17);
+  if(cur===7)kx=mix(mix(-500,XO*HU,dio),500,sq);
+  const bd=cur===7?mix(-960,960,dio):kx*1.92;
+  const pw=1560,ph=560, col=i=>lil[i]?L:K, tx=i=>lil[i]?K:W;
+  const y=0;
+  // schiacciata verso la prima barra del grafico
+  at(0,0,1.15,0,()=>{
+    c.save();c.beginPath();c.roundRect(-pw/2,-ph/2,pw,ph,280);c.clip();
+    const dir=cur%2?1:-1, side=(i)=>{ // la parola i sta dal lato opposto al pomello
+      const xs=(i%2?-1:1)*245, h=fit(U[i][0],880,330);
+      if(i===7){at(0,0,[1,Math.max(.001,1-sq)],0,()=>{drawD(W,XD*HU,0,HU);rect(W,XI*HU,0,ST*HU,HU)})}else text(U[i][0],xs,h/2,h,tx(i),1)};
+    if(cur===0){c.fillStyle=col(0);c.fillRect(-960,-540,1920,1080);const u=O(t,11.8,.13);text('PERCHÉ',245,fit('PERCHÉ',880,330)/2,fit('PERCHÉ',880,330),W,u)}
+    else for(const[i,a,b]of dir<0?[[cur-1,-960,bd],[cur,bd,960]]:[[cur,-960,bd],[cur-1,bd,960]]){
+      c.save();c.beginPath();c.rect(a,-540,b-a,1080);c.clip();c.fillStyle=col(i);c.fillRect(a,-540,b-a,1080);side(i);c.restore()}
+    c.restore();
+    ring(R,kx,y,mix(240,OW/2*HU,cur===7?dio*(1-sq):0),(OW/2-ST)*HU*O(t,13.62,.16)*(1-sq));
+  });
+}
+// ═══ 7 · barre: ogni riga cresce con le sue parole ═══
+const Z=[[['NEANCHE',14.2],['A',14.42],['TE',14.48]],[['NON',14.58],['HANNO',14.78]],[['CHIESTO',14.93]],[['IL',15.26],['LAVORO',15.38]],[['DI',15.57],['UN',15.73],['DIO',15.86]]];
+const BH=176, PT=200, TH=122, X0=-890;
+Z.forEach(r=>{let x=70;r.forEach(w=>{w.l=x;x+=T(w[0]).w*TH;w.r=x;x+=.36*TH});});
+const EX=[[60,200,300],[300,560,300],[180,640,420],[0,330,560],[0,0,150]];   // dati extra, sul beat
+function s7(t){
+  bg(W);
+  const k0=S(t,14.1,.15), end=S(t,16.2,.18);
+  const cz=step(t,[14.1,14.42,14.93,15.26,15.57],[1.62,1.2,1.15,1.08,1],.2,.08);
+  const n=step(t,[14.1,14.58,14.93,15.26,15.57],[0,1,2,3,4],.2,.08);
+  const cy=(-400+(-400+n*PT))/2, cx=(X0+930/cz)*0+(-930+940/cz);
+  at(-cx*cz,-cy*cz,cz,0,()=>{
+    for(let i=0;i<9;i++){const g=O(t,14.5+i*.045,.25)*(1-end);rect(K,X0+i*222,500-500*g*1,3,1000*g)}  // assi
+    const kn=[];                                       // pomelli sopra tutte le barre
+    Z.forEach((r,i)=>{
+      const st=r[0][1]; if(i&&t<st-.12)return;
+      const yr=-400+i*PT, y=yr;
+      let len=r===Z[0]?0:0;const g0=i?O(t,st-.09,.12):1;
+      r.forEach((w,j)=>{const p=j?r[j-1].r:0;len+=(w.r-p)*O(t,w[1]-.08,.14)});
+      len+=70+90;
+      let ex=0;[15.0,15.57,15.98].forEach((b,j)=>{if(b>r[r.length-1][1]+.1)ex+=(EX[i][j]-(j?EX[i][j-1]:0))*O(t,b-.03,.24)});
+      len+=ex;
+      let h=BH*g0,x0=X0,ln=len; 
+      if(i===0){ln=mix(1794/1.62,len,k0);h=mix(644/1.62,BH,k0);x0=mix(cx-ln/2,X0,k0)}
+      ln=mix(ln,2100,end);h=mix(h,PT+90,end);x0=mix(x0,-1000,end);
+      pill(K,x0+ln/2,y,ln,h,mix(h/2,0,end));
+      c.save();c.beginPath();c.rect(x0,y-h/2,Math.max(0,ln-BH*.9),h);c.clip();
+      const sy=1-S(t,16.17,.13);
+      r.forEach(w=>text(w[0],X0+w.l,y+TH/2*sy,TH,w[0]==='DIO'?R:W,O(t,w[1]-.07,.1)*sy,0));
+      c.restore();
+      const kr=mix(BH/2-14,70,end);
+      kn.push(()=>disc(i%2?L:R,mix(x0+ln-h/2,0,end),y,(i===0?mix(276/1.62,kr,k0):kr)*Math.min(1,g0*1.2)));
+    });
+    kn.forEach(f=>f());
+  });
+}
+// ═══ 8 · muro di dischi: ognuno era un pomello ═══
+const PG=25,NX=81,NY=45,ZG=PT/PG;                      // il passo 200 del grafico è la griglia vista da vicino
+const V=[['QUINDI',16.46],['NON',16.68],['ABBIAMO',16.82],['CHIESTO',17.1],['IL LAVORO',17.48],['DI UN',17.84],['DIO',18.12]];
+const HD=640,HY=-40;
+const grid=V.map(([s])=>{const q=document.createElement('canvas');q.width=NX*8;q.height=NY*8;const k=q.getContext('2d',{willReadFrequently:true});const sv=c;c=k;
+  k.fillStyle='#000';k.fillRect(0,0,q.width,q.height);k.translate(q.width/2,q.height/2);k.scale(8/PG,8/PG);
+  if(s==='DIO')hero(0,HY,HD,W,W,W);
+  else{const rows=s==='IL LAVORO'?['IL','LAVORO']:s==='DI UN'?['DI','UN']:[s],n=rows.length;rows.forEach((r,i)=>{const h=fit(r,1580,n>1?350:640),str=Math.min(n>1?350/h:1.75,n>1?1.6:1.75);const H=h*Math.min(str,640/h);
+    text(r,0,(n>1?(i?385:-35):H/2),h,W,H/h)})}
+  c=sv;const d=k.getImageData(0,0,q.width,q.height).data,o=new Float32Array(NX*NY);
+  for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){let a=0;for(let j=0;j<8;j++)for(let i=0;i<8;i++)a+=d[((y*8+j)*q.width+x*8+i)*4];o[y*NX+x]=a/64/255}
+  return o});
+function s8(t){
+  const fin=t>=18.84;
+  bg(K);
+  const zo=O(t,16.38,.27), z=Math.exp(mix(Math.log(ZG),0,zo));
+  const vt=V.map(v=>v[1]);
+  const an=t>18.02?1-S(t,18.0,.16):1;
+  const yaw=step(t,vt,[.0,.3,-.26,.24,-.28,.24,0],.34,.08)*an, pit=step(t,vt,[0,-.12,.16,-.16,.14,-.1,0],.34,.08)*an;
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit),F=1700;
+  const fuse=S(t,18.1,.14), solid=t>=18.24;
+  const kill=solid?1:0;
+  let ci=0;vt.forEach((v,i)=>{if(t>v-.1)ci=i});
+  const pa=grid[Math.max(0,ci-1)],pb=grid[ci],first=ci===0;
+  if(!solid){
+    const paths=[[],[],[]];
+    for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){
+      const gx=x-40,gy=y-22,d=Math.hypot(gx,gy*1.2),i=y*NX+x;
+      const u=O(t,vt[ci]-.1+d*.0014,.13);
+      const lit=mix(first?0:pa[i],pb[i],u);
+      const seed=gx===0&&gy%1===0&&Math.abs(gy)<=2;     // i cinque pomelli di partenza
+      const born=seed?1:O(t,16.38+d*.002,.08);
+      let r=mix(3.4,11.9,lit)*born; if(seed)r=mix(70/ZG,r,O(t,16.38,.16));
+      if(ci===6)r=mix(r,lit>.5?PG*.74:lit>.05?PG*.5:0,fuse);
+      if(r<.2)continue;
+      const wv=Math.sin(d*.22-t*9)*16*an*zo, pz=-(lit*150)*an*zo+wv*(1-lit);
+      const X=gx*PG,Y=gy*PG,x1=X*cy+pz*sy,z1=-X*sy+pz*cy,y1=Y*cp-z1*sp,z2=Y*sp+z1*cp,k=F/(F+z2)*z;
+      const sx=x1*k,syy=y1*k;if(Math.abs(sx)>1000||Math.abs(syy)>580)continue;
+      const col=seed&&t<16.6?(gy%2?1:0):ci===6?(X>(XO-OW/2-GAP/2)*HD&&lit>.05?0:2):lit>.12?2:1;
+      paths[col].push(sx,syy,r*k);
+    }
+    [R,L,W].forEach((cc,j)=>{const p=paths[j];c.fillStyle=cc;c.beginPath();for(let i=0;i<p.length;i+=3){c.moveTo(p[i]+p[i+2],p[i+1]);c.arc(p[i],p[i+1],p[i+2],0,6.2832)}c.fill()});
+    return}
+  // DIO pieno → titolo → punto
+  const col=S(t,18.86,.2), H=HD*(1+.03*cl((t-18.24)/.6)*(1-col)), pl=IO(t,18.8,.2);
+  const tu=O(t,18.3,.2);
+  c.save();c.beginPath();c.rect(-960,330,1920,112);c.clip();text('22SIMBA',0,436+130*(1-tu),92,W);c.restore();
+  drawD(W,XD*H,HY,H);
+  const ixx=XI*H, pw=mix(ST*H,2*(960+Math.abs(ixx)),pl);
+  const cl2=S(t,18.92,.3), ox=mix(XO*H,0,cl2), oy=mix(HY,0,cl2), or=mix(OW/2*H,150,cl2), oq=(OW/2-ST)*H*(1-S(t,18.9,.2));
+  rect(W,ixx,mix(HY,0,pl),pw,mix(H,1100,pl));          // la I torna piano bianco
+  ring(R,ox,oy,or,oq);
+}
+// ═══ regia ═══
+function draw(t){
+  c.setTransform(1,0,0,1,960,540);
+  if(t<2.93)s1(t);else if(t<4.94)s2(t);else if(t<7.36)s3(t);else if(t<10.76)s4(t);else if(t<11.8)t<11.89&&s5(t);
+  else if(t<14.1)t<11.89?s5(t):s6(t);else if(t<16.38)s7(t);else s8(t);
+}
+/* seek(t, sh, n): n campioni dentro l'otturatore sh → la scia segue velocità e direzione vere */
+window.DUR=DUR;
+window.seek=(t,sh=0,n=1)=>{
+  for(let i=0;i<n;i++){main.globalAlpha=1;
+    if(!i||n<2){c=main;draw(((t+sh*i/n)%DUR+DUR)%DUR)}
+    else{c=buf;draw(((t+sh*i/n)%DUR+DUR)%DUR);main.setTransform(1,0,0,1,0,0);main.globalAlpha=1/(i+1);main.drawImage(bc,0,0)}}
+  c=main;main.globalAlpha=1};
+const bc=document.createElement('canvas');bc.width=1920;bc.height=1080;const buf=bc.getContext('2d',{alpha:false});
+if(!location.hash.includes('render')){let s=0;const a=new Audio('audio.wav');addEventListener('click',()=>{a.currentTime=0;a.loop=true;a.play()});
+  const f=()=>{seek(a.currentTime);requestAnimationFrame(f)};f()}else seek(0);
+</script></html>
