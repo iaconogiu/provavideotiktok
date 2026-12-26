@@ -124,8 +124,8 @@ export class Engine {
     c.fillText(w, -b.w / 2 + b.l, b.h / 2); c.restore();
   }
   /** riga di parole con spazi veri: ogni parola ha la sua larghezza e il suo istante */
-  row(y: number, h: number, ws: [string, number][], t: number, ch = 'g', o: {k?: number; dy?: number; x0?: number; x1?: number} = {}) {
-    const x0 = o.x0 ?? 60, x1 = o.x1 ?? 1020, gap = h * 0.4, nat = ws.map(([w]) => this.met(w)[4].a), tot = nat.reduce((a, b) => a + b);
+  row(y: number, h: number, ws: [string, number][], t: number, ch = 'g', o: {k?: number; dy?: number; x0?: number; x1?: number; g?: number} = {}) {
+    const x0 = o.x0 ?? 60, x1 = o.x1 ?? 1020, gap = o.g ?? h * 0.4, nat = ws.map(([w]) => this.met(w)[4].a), tot = nat.reduce((a, b) => a + b);
     let x = x0; ws.forEach(([w, s], i) => { const bw = (nat[i] / tot) * (x1 - x0 - gap * (ws.length - 1)); this.tx(w, x + bw / 2, y + (o.dy ?? 0), bw, h * pop(t, s) * (o.k ?? 1), ch, {ref: bw / h}); x += bw + gap; });
   }
   text(fn: () => void) {
@@ -216,7 +216,7 @@ export class Engine {
       const o1 = 1 - ei(P(t, 4.8, 4.92)), of = -go * 1500;
       if (o1 > 0.01) {
         this.row(130, 170, [['IL', 3.46], ['TRENO', 3.64]], t, 'g', {k: o1}); if (t > 3.88) this.tx('PROMESSO', 540, 335, 960 * pop(t, 3.88, 0.12), 170 * o1, 'g', {sk, ref: 960 / 170});
-      } else { this.row(130, 170, [['CON', 4.92], ['SÉ', 5.18]], t, 'g', {x0: 60 + of, x1: 1020 + of}); this.tx('STESSO', 540 + of, 335, 960, 170 * pop(t, 5.32), 'g', {ref: 960 / 170}); }
+      } else { this.row(130, 170, [['CON', 4.92], ['SÉ', 5.18]], t, 'g', {g: 125, x0: 60 + of, x1: 1020 + of}); this.tx('STESSO', 540 + of, 335, 960, 170 * pop(t, 5.32), 'g', {ref: 960 / 170}); }
       if (t > 4.26) this.row(1620, 170, [['PER', 4.28], ['STAR', 4.42], ['BENE', 4.66]], t, 'g', {x0: 50 + of, x1: 900 + of});
     });
     this.draw('C', t, {a: [X + go * 1.5, K + 1.02, t, K]}, {blend: true});
@@ -239,7 +239,7 @@ export class Engine {
   fE(t: number) {
     const z = ei(P(t, 8.6, 8.84)), o = 1 - z;
     this.text(() => {
-      this.row(150, 150, [['SI', 7.12], ['ERA', 7.24]], t, 'g', {k: o}); if (t > 7.4) this.tx('CONCESSO', 540, 340, 960, 170 * pop(t, 7.4) * o, 'g', {ref: 960 / 170});
+      this.row(150, 150, [['SI', 7.12], ['ERA', 7.24]], t, 'g', {k: o, g: 125}); if (t > 7.4) this.tx('CONCESSO', 540, 340, 960, 170 * pop(t, 7.4) * o, 'g', {ref: 960 / 170});
       this.row(1330, 170, [['UNA', 7.79], ['NOTTE', 8.02]], t, 'g', {k: o});
       if (t > 8.32) this.tx("D'ECCESSO", 540, 1580, 990, 260 * pop(t, 8.32, 0.12) * o, 'b', {ref: 990 / 260});
     });
@@ -388,7 +388,7 @@ export class Engine {
     this.draw('PTS', t, {a: [P(t, 7.46, 8.1), bt, mix(-1.1, 0.42, eio(P(t, 7.5, 9.0))), ex * 1.4], b: [1, boom * cl(P(t, 7.5, 7.56) + 0.0), 0, 0]}, {pt: 90000});
     this.text(() => {
       const f = 1 + ex * 3, o1 = 1 - ei(P(t, 8.42, 8.56));
-      this.row(220, 170, [['UNO', 7.52], ['DIRÀ', 7.78]], t, 'g', {k: o1}); this.row(425, 170, [['DI', 8.1], ['LEI', 8.26]], t, 'g', {k: o1});
+      this.row(220, 170, [['UNO', 7.52], ['DIRÀ', 7.78]], t, 'g', {k: o1}); this.row(425, 170, [['DI', 8.1], ['LEI', 8.26]], t, 'g', {k: o1, g: 135});
       this.cam(f, 540, 730, () => {
         this.row(1250, 200, [['IO', 8.42], ["L'HO", 8.52]], t);
         const k = pop(t, 8.66, 0.12); this.tx('AMATA', 540, 1540, 990, 320 * k * (1 + 0.15 * beat(8.66)), 'g', {ref: 990 / 320});
