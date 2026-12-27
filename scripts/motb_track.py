@@ -1,7 +1,7 @@
 # Traccia voce dell'utente: taglia le pause, velocizza, inserisce il riepilogo, scrive voice.json
 # uso: motb_track.py traccia48k.wav parole.json uscita.wav [velocita]
 import sys,json,subprocess,numpy as np,soundfile as sf,librosa
-IN,WJ,OUT=sys.argv[1:4]; SP=float(sys.argv[4]) if len(sys.argv)>4 else 1.14; SR=48000; GAPS={7:1.45,10:1.45,15:5.45}; TAIL=4.6  # schede e classifica: secondi prima della frase
+IN,WJ,OUT=sys.argv[1:4]; SP=float(sys.argv[4]) if len(sys.argv)>4 else 1.14; SR=48000; GAPS={7:0,10:0,15:0} if '--corto' in sys.argv else {7:1.45,10:1.45,15:5.45}; C='--corto' in sys.argv; TAIL=2.5 if C else 4.6  # schede e classifica: secondi prima della frase
 V=json.load(open('src/motb/voice.json')); ref=[(w['w'],w['seg']) for w in V['words']]
 o=[]
 for w in json.load(open(WJ)):
@@ -19,7 +19,7 @@ first=[min(i for i,r in enumerate(ref) if r[1]==s) for s in range(17)]
 sb=[o[i]['start'] for i in first]
 keep=[]; cur=max(0,iv[0][0]/SR-.02); gapat=None
 for a,b in P:
-    k=next((s for s in range(1,17) if abs(sb[s]-b)<.03),None); g={2:.34,7:.34,10:.34,15:.30}.get(k,.20 if k else .15)
+    k=next((s for s in range(1,17) if abs(sb[s]-b)<.03),None); g=({2:.18,7:.18,10:.18,15:.18}.get(k,.11 if k else .08) if C else {2:.34,7:.34,10:.34,15:.30}.get(k,.20 if k else .15))
     if b-a>g: keep.append((cur,a+g*.55)); cur=b-g*.45
 keep.append((cur,min(len(x)/SR,iv[-1][1]/SR+.08)))
 def mp(t):

@@ -130,10 +130,10 @@ const Row5: React.FC<{n: number; at: number; y?: number; th: Th; stamp?: number;
   );
 };
 const Count: React.FC<{name: string; to: number; dec?: number; sub: string; at: number; d: number; th: Th; x?: number; y?: number; from: number; pre?: string}> = ({name, to, dec = 0, sub, at, d, th, x = 540, y = 1010, from, pre}) => {
-  const t = useT(); const e = pop(t, from, 15); const k = interpolate(t, [at, at + d], [0, 1], {...cl, easing: Easing.out(Easing.quad)});
-  const done = pop(t, at + d, 8); const v = (to * k).toFixed(dec).replace('.', ',');
+  const t = useT(); const e = pop(t, from, 15); const k = interpolate(t, [at, at + d * 0.75], [0, 1], {...cl, easing: Easing.out(Easing.quad)});
+  const done = pop(t, at + d * 0.75, 8); const v = (to * k).toFixed(dec).replace('.', ',');
   return (
-    <div style={{position: 'absolute', left: x - 245, top: y, width: 490, height: 370, borderRadius: 34, background: '#fff', border: `9px solid ${Y}`, overflow: 'hidden', transform: `perspective(900px) rotateX(${(1 - e) * 75}deg) scale(${1 + (t > at + d ? Math.sin(Math.min(1, done) * Math.PI) * 0.09 : 0)})`, opacity: Math.min(1, e * 2), textAlign: 'center', fontFamily: 'BC', fontWeight: 900, color: th.dark, boxShadow: '0 24px 60px rgba(0,0,0,.5)'}}>
+    <div style={{position: 'absolute', left: x - 245, top: y, width: 490, height: 370, borderRadius: 34, background: '#fff', border: `9px solid ${Y}`, overflow: 'hidden', transform: `perspective(900px) rotateX(${(1 - e) * 75}deg) scale(${1 + (t > at + d * 0.75 ? Math.sin(Math.min(1, done) * Math.PI) * 0.09 : 0)})`, opacity: Math.min(1, e * 2), textAlign: 'center', fontFamily: 'BC', fontWeight: 900, color: th.dark, boxShadow: '0 24px 60px rgba(0,0,0,.5)'}}>
       <div style={{background: th.head, color: '#fff', fontSize: 62, lineHeight: '84px'}}>{name}</div>
       <div style={{fontSize: 206, lineHeight: '192px', height: 196}}>{pre && <span style={{fontSize: 92, verticalAlign: 'middle', marginRight: 14}}>{pre}</span>}{v}</div>
       <div style={{fontSize: 52, lineHeight: '58px'}}>{sub}</div>
@@ -272,14 +272,14 @@ const Wipe: React.FC<{at: number; th: Th}> = ({at, th}) => {
 };
 const shake = (t: number, at: number, k = 22) => (t < at || t > at + 0.5 ? 'none' : `translate(${Math.sin(t * 95) * k * (1 - (t - at) * 2)}px, ${Math.cos(t * 83) * k * (1 - (t - at) * 2)}px)`);
 
-const G1 = J.gap[0][0], G2 = J.gap[1][0], G3 = J.gap[2][0], RK = G3 + 1.45, RK2 = RK + 2;
+const G1 = J.gap[0][0], G2 = J.gap[1][0], G3 = J.gap[2][0], SCH = J.gap[2][1] - G3 > 0.5, RK = SCH ? G3 + 1.45 : 1e3, RK2 = RK + 2; // SCH: versione lunga con schede e classifica
 const CES: [string, string] = ['#fff', '#15151d'], PIS: [string, string] = ['#0e0f16', '#1c4fd0'], UTD: [string, string] = ['#c8102e', '#ffd400'], FOR: [string, string] = ['#d01024', '#fff'], MAN: [string, string] = ['#fff', '#d0121f'], PAD: [string, string] = ['#fff', '#b80f1d'];
 
 export const Motb: React.FC = () => {
   const t = useT();
   const s = {A2: T(0, 7), B: T(1, 0) - 0.06, C: T(2, 0) - 0.1, C2: T(2, 2) + 0.12, D: T(3, 0) - 0.1, D2: T(3, 3) - 0.02, D3: T(3, 6) - 0.02, E: T(4, 0) - 0.08, E2: T(4, 3) - 0.03, F: T(5, 0) - 0.1, F2: T(5, 7) - 0.02, G: T(6, 0) - 0.1,
     H: T(7, 0) - 0.12, H2: T(7, 2) + 0.1, I: T(8, 0) - 0.1, I2: T(8, 4) - 0.02, I3: T(8, 10) - 0.08, K: T(9, 0) - 0.1, K2: T(9, 7) - 0.03, L: T(10, 0) - 0.12, L2: T(10, 4) - 0.1, L3: T(10, 5) + 0.1, M: T(11, 0) - 0.1, N: T(12, 0) - 0.06, N2: T(12, 5) - 0.02, N3: T(12, 10) - 0.02, O: T(13, 0) - 0.1, P: T(14, 0) - 0.08, Q: J.gap[2][1], R: T(16, 0) - 0.06};
-  const END = MOTB_FRAMES / 30, VT = J.dur + 1;
+  const END = MOTB_FRAMES / 30, VT = J.dur + 0.5;
   const up = t < 0.05 ? 1 : 1; const wob = Math.sin(t * 7) * 0.012;
   const ferma = T(13, 9), clash = T(9, 6), slam = T(14, 4);
   const big = (k: string, a: number, dir = 1) => <PunchIn a={a}><Player k={k} x={540 - dir * (46 + (t - a) * 34)} y={478} s={1.2} r={dir * (1.5 - (t - a) * 1.2)} /></PunchIn>;
@@ -349,7 +349,7 @@ export const Motb: React.FC = () => {
       <Sc a={s.P} b={G3} cut bg={<AbsoluteFill style={{transform: shake(t, slam, 24)}}><Bg th={HOT} photo={1} from={s.P} />{t < slam ? <PunchIn a={s.P}><Player k="fusi" x={600} y={478} s={1.2} /></PunchIn> : <><Flames k={0.5} /><PunchIn a={slam}><Referee up={interpolate(t, [slam, slam + 0.16], [0.35, 1], {...cl, easing: Easing.out(Easing.back(1.6))})} s={1.06} /></PunchIn></>}</AbsoluteFill>}><Cap th={BLU} y={742} a={[['IN', 14, 0], ['UN', 14, 1], ['MODO', 14, 2]]} b={[['O', 14, 3], ["NELL'ALTRO", 14, 4]]} /></Sc>
 
       {/* SCHEDE LAMPO a fine duello */}
-      {([['shpendi', 'SHPENDI', 'DIFFIDATO', 4, 39, BLU, G1, s.H], ['delap', 'DELAP', 'PIÙ DI 2 A PARTITA', 5, 30, PRE, G2, s.L], ['fusi', 'FUSI', 'IL PIÙ CALDO', 7, 37, BLU, G3, RK]] as [string, string, string, number, number, Th, number, number][]).map(([k, n, d, g, fl, th, a, b], i) => (
+      {SCH && ([['shpendi', 'SHPENDI', 'DIFFIDATO', 4, 39, BLU, G1, s.H], ['delap', 'DELAP', 'PIÙ DI 2 A PARTITA', 5, 30, PRE, G2, s.L], ['fusi', 'FUSI', 'IL PIÙ CALDO', 7, 37, BLU, G3, RK]] as [string, string, string, number, number, Th, number, number][]).map(([k, n, d, g, fl, th, a, b], i) => (
         <Sc key={k} a={a} b={b} cut bg={<><Bg th={i === 2 ? HOT : th} photo={1} from={a} /><PunchIn a={a}><Player k={k} x={540} y={500} s={1.2} dim={0.35} /></PunchIn>{i === 2 && <Flames k={0.5} />}<AbsoluteFill style={{background: `linear-gradient(180deg, transparent 30%, ${th.bot}cc 62%)`}} /></>}>
           <Plate w={[`${i + 1}.`, n]} at={[a, a]} y={640} th={th} max={120} /><Plate w={d.split(' ')} at={d.split(' ').map((_, q) => a + 0.12 + q * 0.05)} y={800} dark th={th} />
           <Count name="GIALLI" to={g} sub="PRESI" at={a + 0.1} d={0.4} th={th} from={a} x={285} y={960} /><Count name="FALLI" to={fl} sub="COMMESSI" at={a + 0.12} d={0.5} th={th} from={a + 0.06} x={795} y={960} /></Sc>))}
@@ -368,11 +368,11 @@ export const Motb: React.FC = () => {
       {t > s.C && t < s.H - 0.03 && <Pills lega="SERIE B" m="CESENA - PISA" c1={CES} c2={PIS} th={BLU} from={s.C} />}
       {t >= s.H && t < s.L - 0.03 && <Pills lega="PREMIER" m="MAN UNITED - FOREST" c1={UTD} c2={FOR} th={PRE} from={s.H} />}
       {t >= s.L && t < slam && <Pills lega="SERIE B" m="MANTOVA - PADOVA" c1={MAN} c2={PAD} th={BLU} from={s.L} />}
-      {t >= G3 && t < RK && <Pills lega="SERIE B" m="MANTOVA - PADOVA" c1={MAN} c2={PAD} th={BLU} from={G3 - 1} />}
+      {SCH && t >= G3 && t < RK && <Pills lega="SERIE B" m="MANTOVA - PADOVA" c1={MAN} c2={PAD} th={BLU} from={G3 - 1} />}
       {[[s.C, BLU], [s.H, PRE], [s.L, HOT], [RK, BLU], [s.Q, BLU]].map(([a, th], i) => <Wipe key={i} at={a as number} th={th as Th} />)}
-      <Mascot poses={[[0, 'indice', 'R'], [s.A2, 'palmo', 'L'], [T(0, 13), 'indice', 'L'], [s.B, 'saluto', 'BIG'], [s.C, 'palmo', 'R'], [s.C2, 'palmo', 'L'], [s.D, 'indice', 'R'], [s.D3, 'palmo', 'L'], [s.E, 'indice', 'R'], [s.F, 'palmo', 'R'], [s.F2, 'indice', 'L'], [s.G, 'palmo', 'L'], [G1, 'indice', 'R'], [s.H, 'palmo', 'R'], [s.H2, 'indice', 'L'], [s.I, 'palmo', 'R'], [s.I2, 'indice', 'L'], [s.I3, 'palmo', 'L'], [s.K, 'indice', 'R'], [s.K2, 'palmo', 'R'], [G2, 'indice', 'L'], [s.L, 'palmo', 'L'], [s.L2, 'palmo', 'R'], [s.L3, 'palmo', 'L'], [s.M, 'indice', 'R'], [s.N, 'palmo', 'L'], [s.N2, 'indice', 'L'], [s.O, 'palmo', 'R'], [T(13, 7), 'indice', 'R'], [s.P, 'indice', 'L'], [G3, 'indice', 'R'], [RK, 'indice', 'L'], [RK2, 'indice', 'R'], [s.Q, 'palmo', 'C'], [T(15, 4), 'indice', 'C'], [VT, 'indice', 'C'], [VT + 2, 'saluto', 'C']]} />
-      {[s.C, s.C2, s.E2, s.H, s.H2, s.L2, s.L3, G1, G2, G3].map((a) => <Flash key={a} at={a - 0.03} k={0.5} />)}
-      {[T(3, 7) + 0.7, T(5, 8) + 0.5, T(8, 5) + 0.6, T(12, 3) + 0.85, clash, ferma, slam].map((a) => <Flash key={a} at={a} k={0.26} />)}
+      <Mascot poses={[[0, 'indice', 'R'], [s.A2, 'palmo', 'L'], [T(0, 13), 'indice', 'L'], [s.B, 'saluto', 'BIG'], [s.C, 'palmo', 'R'], [s.C2, 'palmo', 'L'], [s.D, 'indice', 'R'], [s.D3, 'palmo', 'L'], [s.E, 'indice', 'R'], [s.F, 'palmo', 'R'], [s.F2, 'indice', 'L'], [s.G, 'palmo', 'L'], ...(SCH ? [[G1, 'indice', 'R'] as Pose] : []), [s.H, 'palmo', 'R'], [s.H2, 'indice', 'L'], [s.I, 'palmo', 'R'], [s.I2, 'indice', 'L'], [s.I3, 'palmo', 'L'], [s.K, 'indice', 'R'], [s.K2, 'palmo', 'R'], ...(SCH ? [[G2, 'indice', 'L'] as Pose] : []), [s.L, 'palmo', 'L'], [s.L2, 'palmo', 'R'], [s.L3, 'palmo', 'L'], [s.M, 'indice', 'R'], [s.N, 'palmo', 'L'], [s.N2, 'indice', 'L'], [s.O, 'palmo', 'R'], [T(13, 7), 'indice', 'R'], [s.P, 'indice', 'L'], ...(SCH ? [[G3, 'indice', 'R'], [RK, 'indice', 'L'], [RK2, 'indice', 'R']] as Pose[] : []), [s.Q, 'palmo', 'C'], [T(15, 4), 'indice', 'C'], [VT, 'indice', 'C'], [VT + 1.3, 'saluto', 'C']]} />
+      {[s.C, s.C2, s.E2, s.H, s.H2, s.L2, s.L3, ...(SCH ? [G1, G2, G3] : [])].map((a) => <Flash key={a} at={a - 0.03} k={0.5} />)}
+      {[T(3, 7) + 0.52, T(5, 8) + 0.38, T(8, 5) + 0.45, T(12, 3) + 0.64, clash, ferma, slam].map((a) => <Flash key={a} at={a} k={0.26} />)}
       <AbsoluteFill style={{backgroundImage: `url(${f('grain.png')})`, backgroundPosition: `${(Math.floor(t * 15) * 137) % 480}px ${(Math.floor(t * 15) * 211) % 480}px`, opacity: 0.07, mixBlendMode: 'overlay'}} />
     </AbsoluteFill>
   );
@@ -402,7 +402,7 @@ const HotCard: React.FC<{at: number; hit: number}> = ({at, hit}) => {
 };
 const Cta: React.FC<{at: number; vt: number}> = ({at, vt}) => {
   const t = useT(); const e = interpolate(t, [at, at + 0.22], [0, 1], {...cl, easing: Easing.out(Easing.cubic)}); const w = (i: number) => interpolate(t, [T(16, i) - 0.02, T(16, i) + 0.1], [0, 1], cl);
-  const tap = vt + 2.0, b = interpolate(t, [vt + 0.9, vt + 1.15], [0, 1], {...cl, easing: Easing.out(Easing.cubic)}); const on = t > tap;
+  const tap = vt + 1.3, b = interpolate(t, [vt + 0.35, vt + 0.55], [0, 1], {...cl, easing: Easing.out(Easing.cubic)}); const on = t > tap;
   const px = interpolate(t, [tap - 0.8, tap - 0.1], [980, 735], {...cl, easing: Easing.inOut(Easing.cubic)}), py = interpolate(t, [tap - 0.8, tap - 0.1], [1330, 1135], {...cl, easing: Easing.inOut(Easing.cubic)});
   return <>
     <div style={{position: 'absolute', left: 170, top: 785, width: 740, height: 252, transform: `translateX(${(1 - e) * 160}px)`, opacity: e, filter: e < 1 ? `blur(${(1 - e) * 14}px)` : undefined}}>

@@ -70,6 +70,7 @@ C=json.load(open('src/motb/cues.json'))
 def res(c): return J['gap'][int(c[0][1])][0]+c[1] if c[0] in('g0','g1','g2') else J['dur']+c[1] if c[0]=='v' else T(c[0],c[1])+(c[2] if len(c)>2 else 0)
 for k,l in C.items():
     for c in l:
+        if str(c[0])[0]=='g' and J['gap'][2][1]-J['gap'][2][0]<.5: continue
         t=res(c)
         if k=='whoosh': put(fx,whoosh(),t-.17,.34)
         if k=='hit': put(fx,hit(),t-.01,.5)
@@ -78,7 +79,7 @@ for k,l in C.items():
         if k=='cards':
             for i in range(c[3]): put(fx,pop(430+45*i),t+i*.075,.32)
         if k=='count':
-            for i in range(14): put(fx,tick(),t+c[3]*(1-(1-i/14)**.5),.16)
+            for i in range(14): put(fx,tick(),t+.75*c[3]*(1-(1-i/14)**.5),.16)
 v,_=sf.read(V); v=np.pad(v,(0,N-len(v))) if len(v)<N else v[:N]
 env=nd.maximum_filter1d(np.abs(v),int(.12*SR)); env=nd.uniform_filter1d(env,int(.15*SR)); duck=1-.45*np.clip(env/.25,0,1)
 fade=np.minimum(1,(END-np.arange(N)/SR)/1.2)
