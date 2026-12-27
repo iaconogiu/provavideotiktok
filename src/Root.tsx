@@ -1,3 +1,4 @@
+import {Motb, MOTB_FPS, MOTB_FRAMES} from './motb/Motb';
 import React from 'react';
 import {Composition, staticFile} from 'remotion';
 import {getAudioDurationInSeconds} from '@remotion/media-utils';
@@ -73,6 +74,7 @@ export const RemotionRoot: React.FC = () => (
       <Composition id="Visione" component={Visione} width={1920} height={1080} fps={VISIONE_FPS} durationInFrames={VISIONE_FRAMES} />
       <Composition id="Scroll2" component={Scroll2} width={SCROLL2_W} height={SCROLL2_H} fps={SCROLL2_FPS} durationInFrames={SCROLL2_FRAMES} />
       <Composition id="Scroll" component={Scroll} width={SCROLL_W} height={SCROLL_H} fps={SCROLL_FPS} durationInFrames={SCROLL_FRAMES} />
+      <Composition id="Motb" component={Motb} width={1080} height={1920} fps={MOTB_FPS} durationInFrames={MOTB_FRAMES} />
       <Composition id="Ricamo" component={Ricamo} width={1080} height={1920} fps={RICAMO_FPS} durationInFrames={RICAMO_FRAMES} />
       <Composition id="Sub" component={Sub} width={576} height={1024} fps={SUB_FPS} durationInFrames={SUB_FRAMES} />
       <Composition id="Mix" component={Mix} width={1920} height={1080} fps={MIX_FPS} durationInFrames={MIX_FRAMES} />
