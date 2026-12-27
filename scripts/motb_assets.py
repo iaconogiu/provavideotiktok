@@ -34,7 +34,7 @@ stadium('st_rosso.jpg',((40,2,28),(96,8,48)),[(200,20,50),(235,220,225),(60,10,4
 g=np.clip(R.normal(128,46,(480,480)),0,255).astype('uint8'); Image.fromarray(g).save(O+'grain.png')
 
 # ---- audio
-J=json.load(open('src/motb/voice.json')); SR=48000; END=J['dur']+2.6; N=int(END*SR); T=lambda s,i:[w for w in J['words'] if w['seg']==s][i]['start']
+J=json.load(open('src/motb/voice.json')); SR=48000; END=J['dur']+J['tail']+.05; N=int(END*SR); T=lambda s,i:[w for w in J['words'] if w['seg']==s][i]['start']
 mus=np.zeros(N); fx=np.zeros(N)
 def put(b,x,t,g=1):
     i=int(t*SR)
@@ -49,7 +49,7 @@ def hat(d=.05): t=tt(d); return bp(R.normal(0,1,len(t)),7000,15000)*np.exp(-t*70
 def clap(): t=tt(.2); return bp(R.normal(0,1,len(t)),900,5000)*(np.exp(-t*26)+.6*np.exp(-np.abs(t-.012)*300))
 def bass(f,d): t=tt(d); return np.tanh(1.6*(np.sin(2*np.pi*f*t)+.35*np.sin(4*np.pi*f*t)))*np.minimum(1,t*80)*np.exp(-t*2.2)
 def pluck(f): t=tt(.5); return sum(np.sin(2*np.pi*f*k*t)/k**1.6*np.exp(-t*(6+3*k)) for k in range(1,6))
-b=60/104; bars=[(55,0),(55,0),(43.65,-4),(49,-2)]; sc=[220,261.63,329.63,261.63,349.23,329.63,261.63,246.94]
+b=60/122; bars=[(55,0),(55,0),(43.65,-4),(49,-2)]; sc=[220,261.63,329.63,261.63,349.23,329.63,261.63,246.94]
 n=int(END/b)+1
 for i in range(n):
     t=i*b; f=bars[(i//4)%4][0]; drop=t>T(2,0)-.05
@@ -67,7 +67,7 @@ def hit(): t=tt(.6); return np.tanh(2.2*np.sin(2*np.pi*(38*t+8*(1-np.exp(-t*24))
 def whistle(d=.5): t=tt(d); m=np.sin(2*np.pi*34*t); return (np.sin(2*np.pi*2850*t+2.4*m)+.5*np.sin(2*np.pi*3080*t+2*m)+.1*R.normal(0,1,len(t)))*np.minimum(1,t*60)*np.minimum(1,(d-t)*30)
 def riser(d=.7): t=tt(d); return bp(R.normal(0,1,len(t)),900,7000)*(t/d)**3
 C=json.load(open('src/motb/cues.json'))
-def res(c): return c[0]+c[2] if c[0]<0 else T(c[0],c[1])+(c[2] if len(c)>2 else 0)
+def res(c): return J['gap'][int(c[0][1])][0]+c[1] if c[0] in('g0','g1','g2') else J['dur']+c[1] if c[0]=='v' else T(c[0],c[1])+(c[2] if len(c)>2 else 0)
 for k,l in C.items():
     for c in l:
         t=res(c)
@@ -82,6 +82,6 @@ for k,l in C.items():
 v,_=sf.read(V); v=np.pad(v,(0,N-len(v))) if len(v)<N else v[:N]
 env=nd.maximum_filter1d(np.abs(v),int(.12*SR)); env=nd.uniform_filter1d(env,int(.15*SR)); duck=1-.45*np.clip(env/.25,0,1)
 fade=np.minimum(1,(END-np.arange(N)/SR)/1.2)
-mus=mus/np.abs(mus).max(); mix=v*.95+mus*duck*.20*fade+fx*.62*np.maximum(.35,duck)
-mix=np.tanh(mix*1.05); mix=mix/np.abs(mix).max()*.93; sf.write(O+'audio.wav',np.stack([mix,mix],1),SR); print('audio',END)
+mus=mus/np.abs(mus).max(); mix=v*.95+mus*duck*.17*fade+fx*.46*np.maximum(.35,duck)
+mix=np.tanh(mix*1.35); mix=mix/np.abs(mix).max()*.93; sf.write(O+'audio.wav',np.stack([mix,mix],1),SR); print('audio',END)
 r=lambda x:20*np.log10(np.sqrt((x**2).mean())); print('voce',r(v),'musica',r(mus*duck*.2),'fx',r(fx*.62))

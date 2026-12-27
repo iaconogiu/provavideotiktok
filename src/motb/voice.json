@@ -1,950 +1,878 @@
 {
-"dur": 48.534666666666666,
-"segs": [
-{
-"t": "Tre giocatori che oggi rischiano il cartellino, e il terzo è quello che non perdona.",
-"start": 0.12,
-"end": 4.158
-},
-{
-"t": "Ascoltate bene.",
-"start": 4.318,
-"end": 5.417
-},
-{
-"t": "Primo: Shpendi contro Primasso.",
-"start": 5.757,
-"end": 7.907
-},
-{
-"t": "Shpendi è diffidato, ha quattro gialli e trentanove falli commessi:",
-"start": 8.107,
-"end": 11.655
-},
-{
-"t": "pressa i centrali e non tira mai indietro la gamba.",
-"start": 11.775,
-"end": 14.25
-},
-{
-"t": "Primasso ne ha già cinque di gialli e ventitré falli.",
-"start": 14.43,
-"end": 16.943
-},
-{
-"t": "Questo duello si accende da solo.",
-"start": 17.103,
-"end": 18.917
-},
-{
-"t": "Secondo: Delap contro Maguire.",
-"start": 19.277,
-"end": 21.569
-},
-{
-"t": "Delap ha cinque gialli e trenta falli in quattordici partite, più di due a partita.",
-"start": 21.769,
-"end": 26.105
-},
-{
-"t": "Contro Maguire sarà una guerra di spalle e secondi palloni.",
-"start": 26.285,
-"end": 29.198
-},
-{
-"t": "Terzo, il più caldo: Kouda contro Fusi.",
-"start": 29.558,
-"end": 32.515
-},
-{
-"t": "Kouda subisce quasi trenta falli in stagione,",
-"start": 32.735,
-"end": 34.943
-},
-{
-"t": "Fusi ne ha commessi trentasette e ha già sette gialli in poco più di mille minuti.",
-"start": 35.043,
-"end": 38.863
-},
-{
-"t": "Se Kouda si gira tra le linee, Fusi lo ferma.",
-"start": 39.043,
-"end": 41.811
-},
-{
-"t": "In un modo o nell'altro.",
-"start": 42.011,
-"end": 43.313
-},
-{
-"t": "Shpendi, Delap o Fusi: chi prende il giallo oggi?",
-"start": 43.713,
-"end": 46.946
-},
-{
-"t": "Ditemelo nei commenti.",
-"start": 47.126,
-"end": 48.535
-}
+"dur": 51.5291875,
+"tail": 4.6,
+"gap": [
+[
+17.459,
+18.909
+],
+[
+28.406,
+29.856
+],
+[
+42.196,
+47.646
+]
 ],
 "words": [
 {
 "w": "Tre",
 "seg": 0,
-"start": 0.12,
-"end": 0.227
+"start": 0.08,
+"end": 0.275
 },
 {
 "w": "giocatori",
 "seg": 0,
-"start": 0.238,
-"end": 0.699
+"start": 0.275,
+"end": 0.679
 },
 {
 "w": "che",
 "seg": 0,
-"start": 0.71,
-"end": 0.841
+"start": 0.679,
+"end": 0.854
 },
 {
 "w": "oggi",
 "seg": 0,
-"start": 0.852,
-"end": 1.159
+"start": 0.854,
+"end": 1.082
 },
 {
 "w": "rischiano",
 "seg": 0,
-"start": 1.17,
-"end": 1.543
+"start": 1.082,
+"end": 1.363
 },
 {
 "w": "il",
 "seg": 0,
-"start": 1.554,
-"end": 1.598
+"start": 1.363,
+"end": 1.538
 },
 {
 "w": "cartellino",
 "seg": 0,
-"start": 1.609,
-"end": 2.256
+"start": 1.538,
+"end": 2.065
 },
 {
 "w": "e",
 "seg": 0,
-"start": 2.497,
-"end": 2.596
+"start": 2.143,
+"end": 2.325
 },
 {
 "w": "il",
 "seg": 0,
-"start": 2.607,
-"end": 2.694
+"start": 2.325,
+"end": 2.483
 },
 {
 "w": "terzo",
 "seg": 0,
-"start": 2.705,
-"end": 3.023
+"start": 2.483,
+"end": 2.904
 },
 {
 "w": "è",
 "seg": 0,
-"start": 3.034,
-"end": 3.078
+"start": 2.9,
+"end": 3.132
 },
 {
 "w": "quello",
 "seg": 0,
-"start": 3.089,
-"end": 3.33
+"start": 3.132,
+"end": 3.307
 },
 {
 "w": "che",
 "seg": 0,
-"start": 3.341,
-"end": 3.462
+"start": 3.307,
+"end": 3.43
 },
 {
 "w": "non",
 "seg": 0,
-"start": 3.473,
-"end": 3.594
+"start": 3.43,
+"end": 3.606
 },
 {
 "w": "perdona",
 "seg": 0,
-"start": 3.605,
-"end": 4.098
+"start": 3.606,
+"end": 4.05
 },
 {
 "w": "Ascoltate",
 "seg": 1,
-"start": 4.318,
-"end": 4.906
+"start": 4.129,
+"end": 4.609
 },
 {
 "w": "bene",
 "seg": 1,
-"start": 4.917,
-"end": 5.357
+"start": 4.609,
+"end": 4.925
 },
 {
 "w": "Primo",
 "seg": 2,
-"start": 5.757,
-"end": 6.163
+"start": 5.1,
+"end": 5.454
 },
 {
 "w": "Shpendi",
 "seg": 2,
-"start": 6.379,
-"end": 6.822
+"start": 5.513,
+"end": 6.068
 },
 {
 "w": "contro",
 "seg": 2,
-"start": 6.833,
-"end": 7.185
+"start": 6.068,
+"end": 6.384
 },
 {
 "w": "Primasso",
 "seg": 2,
-"start": 7.197,
-"end": 7.856
+"start": 6.384,
+"end": 6.961
 },
 {
 "w": "Shpendi",
 "seg": 3,
-"start": 8.107,
-"end": 8.517
+"start": 7.04,
+"end": 7.407
 },
 {
 "w": "è",
 "seg": 3,
-"start": 8.528,
-"end": 8.561
+"start": 7.407,
+"end": 7.53
 },
 {
 "w": "diffidato",
 "seg": 3,
-"start": 8.572,
-"end": 9.208
+"start": 7.53,
+"end": 8.062
 },
 {
 "w": "ha",
 "seg": 3,
-"start": 9.383,
-"end": 9.515
+"start": 8.122,
+"end": 8.334
 },
 {
 "w": "quattro",
 "seg": 3,
-"start": 9.526,
-"end": 9.866
+"start": 8.304,
+"end": 8.668
 },
 {
 "w": "gialli",
 "seg": 3,
-"start": 9.877,
-"end": 10.206
+"start": 8.668,
+"end": 9.106
 },
 {
 "w": "e",
 "seg": 3,
-"start": 10.217,
-"end": 10.26
+"start": 9.106,
+"end": 9.247
 },
 {
 "w": "trentanove",
 "seg": 3,
-"start": 10.271,
-"end": 10.732
+"start": 9.258,
+"end": 9.755
 },
 {
 "w": "falli",
 "seg": 3,
-"start": 10.743,
-"end": 10.995
+"start": 9.755,
+"end": 10.054
 },
 {
 "w": "commessi",
 "seg": 3,
-"start": 11.006,
-"end": 11.609
+"start": 10.054,
+"end": 10.567
 },
 {
 "w": "pressa",
 "seg": 4,
-"start": 11.775,
-"end": 12.025
+"start": 10.645,
+"end": 10.893
 },
 {
 "w": "i",
 "seg": 4,
-"start": 12.036,
-"end": 12.09
+"start": 10.893,
+"end": 10.999
 },
 {
 "w": "centrali",
 "seg": 4,
-"start": 12.101,
-"end": 12.617
+"start": 10.999,
+"end": 11.437
 },
 {
 "w": "e",
 "seg": 4,
-"start": 12.628,
-"end": 12.639
+"start": 11.437,
+"end": 11.578
 },
 {
 "w": "non",
 "seg": 4,
-"start": 12.65,
-"end": 12.781
+"start": 11.578,
+"end": 11.7
 },
 {
 "w": "tira",
 "seg": 4,
-"start": 12.792,
-"end": 13.011
+"start": 11.7,
+"end": 11.929
 },
 {
 "w": "mai",
 "seg": 4,
-"start": 13.022,
-"end": 13.231
+"start": 11.929,
+"end": 12.192
 },
 {
 "w": "indietro",
 "seg": 4,
-"start": 13.242,
-"end": 13.647
+"start": 12.192,
+"end": 12.472
 },
 {
 "w": "la",
 "seg": 4,
-"start": 13.658,
-"end": 13.757
+"start": 12.472,
+"end": 12.648
 },
 {
 "w": "gamba",
 "seg": 4,
-"start": 13.768,
-"end": 14.196
+"start": 12.648,
+"end": 12.893
 },
 {
 "w": "Primasso",
 "seg": 5,
-"start": 14.43,
-"end": 14.801
+"start": 13.034,
+"end": 13.502
 },
 {
 "w": "ne",
 "seg": 5,
-"start": 14.812,
-"end": 14.932
+"start": 13.502,
+"end": 13.642
 },
 {
 "w": "ha",
 "seg": 5,
-"start": 14.943,
-"end": 14.976
+"start": 13.642,
+"end": 13.73
 },
 {
 "w": "già",
 "seg": 5,
-"start": 14.987,
-"end": 15.151
+"start": 13.73,
+"end": 13.923
 },
 {
 "w": "cinque",
 "seg": 5,
-"start": 15.162,
-"end": 15.491
+"start": 13.923,
+"end": 14.238
 },
 {
 "w": "di",
 "seg": 5,
-"start": 15.502,
-"end": 15.59
+"start": 14.238,
+"end": 14.414
 },
 {
 "w": "gialli",
 "seg": 5,
-"start": 15.601,
-"end": 15.963
+"start": 14.414,
+"end": 14.782
 },
 {
 "w": "e",
 "seg": 5,
-"start": 15.974,
-"end": 16.007
+"start": 14.782,
+"end": 14.905
 },
 {
 "w": "ventitré",
 "seg": 5,
-"start": 16.018,
-"end": 16.39
+"start": 14.905,
+"end": 15.344
 },
 {
 "w": "falli",
 "seg": 5,
-"start": 16.401,
-"end": 16.895
+"start": 15.344,
+"end": 15.8
 },
 {
 "w": "Questo",
 "seg": 6,
-"start": 17.103,
-"end": 17.365
+"start": 15.904,
+"end": 16.195
 },
 {
 "w": "duello",
 "seg": 6,
-"start": 17.376,
-"end": 17.763
+"start": 16.195,
+"end": 16.476
 },
 {
 "w": "si",
 "seg": 6,
-"start": 17.774,
-"end": 17.888
+"start": 16.476,
+"end": 16.651
 },
 {
 "w": "accende",
 "seg": 6,
-"start": 17.899,
-"end": 18.285
+"start": 16.651,
+"end": 16.897
 },
 {
 "w": "da",
 "seg": 6,
-"start": 18.297,
-"end": 18.41
+"start": 16.897,
+"end": 17.107
 },
 {
 "w": "solo",
 "seg": 6,
-"start": 18.422,
-"end": 18.865
+"start": 17.107,
+"end": 17.336
 },
 {
 "w": "Secondo",
 "seg": 7,
-"start": 19.277,
-"end": 19.959
+"start": 19.009,
+"end": 19.585
 },
 {
 "w": "Delap",
 "seg": 7,
-"start": 20.161,
-"end": 20.582
+"start": 19.622,
+"end": 20.129
 },
 {
 "w": "contro",
 "seg": 7,
-"start": 20.593,
-"end": 20.946
+"start": 20.129,
+"end": 20.462
 },
 {
 "w": "Maguire",
 "seg": 7,
-"start": 20.957,
-"end": 21.491
+"start": 20.462,
+"end": 20.936
 },
 {
 "w": "Delap",
 "seg": 8,
-"start": 21.769,
-"end": 22.101
+"start": 21.052,
+"end": 21.457
 },
 {
 "w": "ha",
 "seg": 8,
-"start": 22.112,
-"end": 22.188
+"start": 21.457,
+"end": 21.65
 },
 {
 "w": "cinque",
 "seg": 8,
-"start": 22.199,
-"end": 22.495
+"start": 21.65,
+"end": 22.001
 },
 {
 "w": "gialli",
 "seg": 8,
-"start": 22.506,
-"end": 22.846
+"start": 22.001,
+"end": 22.387
 },
 {
 "w": "e",
 "seg": 8,
-"start": 22.857,
-"end": 22.901
+"start": 22.387,
+"end": 22.51
 },
 {
 "w": "trenta",
 "seg": 8,
-"start": 22.912,
-"end": 23.263
+"start": 22.521,
+"end": 22.843
 },
 {
 "w": "falli",
 "seg": 8,
-"start": 23.274,
-"end": 23.526
+"start": 22.843,
+"end": 23.142
 },
 {
 "w": "in",
 "seg": 8,
-"start": 23.537,
-"end": 23.614
+"start": 23.142,
+"end": 23.247
 },
 {
 "w": "quattordici",
 "seg": 8,
-"start": 23.625,
-"end": 24.195
+"start": 23.247,
+"end": 23.721
 },
 {
 "w": "partite",
 "seg": 8,
-"start": 24.206,
-"end": 24.732
+"start": 23.721,
+"end": 24.177
 },
 {
 "w": "più",
 "seg": 8,
-"start": 24.93,
-"end": 25.105
+"start": 24.285,
+"end": 24.494
 },
 {
 "w": "di",
 "seg": 8,
-"start": 25.116,
-"end": 25.226
+"start": 24.494,
+"end": 24.705
 },
 {
 "w": "due",
 "seg": 8,
-"start": 25.237,
-"end": 25.434
+"start": 24.705,
+"end": 24.793
 },
 {
 "w": "a",
 "seg": 8,
-"start": 25.445,
-"end": 25.489
+"start": 24.793,
+"end": 25.021
 },
 {
 "w": "partita",
 "seg": 8,
-"start": 25.5,
-"end": 26.026
+"start": 25.099,
+"end": 25.407
 },
 {
 "w": "Contro",
 "seg": 9,
-"start": 26.285,
-"end": 26.53
+"start": 25.494,
+"end": 25.763
 },
 {
 "w": "Maguire",
 "seg": 9,
-"start": 26.541,
-"end": 26.943
+"start": 25.763,
+"end": 26.149
 },
 {
 "w": "sarà",
 "seg": 9,
-"start": 26.954,
-"end": 27.155
+"start": 26.149,
+"end": 26.412
 },
 {
 "w": "una",
 "seg": 9,
-"start": 27.166,
-"end": 27.367
+"start": 26.412,
+"end": 26.623
 },
 {
 "w": "guerra",
 "seg": 9,
-"start": 27.378,
-"end": 27.691
+"start": 26.623,
+"end": 26.781
 },
 {
 "w": "di",
 "seg": 9,
-"start": 27.702,
-"end": 27.791
+"start": 26.781,
+"end": 27.079
 },
 {
 "w": "spalle",
 "seg": 9,
-"start": 27.802,
-"end": 28.148
+"start": 27.079,
+"end": 27.325
 },
 {
 "w": "e",
 "seg": 9,
-"start": 28.16,
-"end": 28.215
+"start": 27.325,
+"end": 27.57
 },
 {
 "w": "secondi",
 "seg": 9,
-"start": 28.227,
-"end": 28.617
+"start": 27.57,
+"end": 27.921
 },
 {
 "w": "palloni",
 "seg": 9,
-"start": 28.628,
-"end": 29.153
+"start": 27.921,
+"end": 28.342
 },
 {
 "w": "Terzo",
 "seg": 10,
-"start": 29.558,
-"end": 30.071
+"start": 29.956,
+"end": 30.403
 },
 {
 "w": "il",
 "seg": 10,
-"start": 30.21,
-"end": 30.395
+"start": 30.462,
+"end": 30.592
 },
 {
 "w": "più",
 "seg": 10,
-"start": 30.406,
-"end": 30.557
+"start": 30.592,
+"end": 30.82
 },
 {
 "w": "caldo",
 "seg": 10,
-"start": 30.568,
-"end": 31.089
+"start": 30.82,
+"end": 31.156
 },
 {
 "w": "Kouda",
 "seg": 10,
-"start": 31.242,
-"end": 31.543
+"start": 31.216,
+"end": 31.658
 },
 {
 "w": "contro",
 "seg": 10,
-"start": 31.555,
-"end": 31.914
+"start": 31.674,
+"end": 31.956
 },
 {
 "w": "Fusi",
 "seg": 10,
-"start": 31.925,
-"end": 32.446
+"start": 31.956,
+"end": 32.342
 },
 {
 "w": "Kouda",
 "seg": 11,
-"start": 32.735,
-"end": 32.968
+"start": 32.448,
+"end": 32.813
 },
 {
 "w": "subisce",
 "seg": 11,
-"start": 32.979,
-"end": 33.407
+"start": 32.813,
+"end": 33.199
 },
 {
 "w": "quasi",
 "seg": 11,
-"start": 33.418,
-"end": 33.692
+"start": 33.199,
+"end": 33.515
 },
 {
 "w": "trenta",
 "seg": 11,
-"start": 33.703,
-"end": 34.032
+"start": 33.515,
+"end": 33.866
 },
 {
 "w": "falli",
 "seg": 11,
-"start": 34.043,
-"end": 34.262
+"start": 33.866,
+"end": 34.129
 },
 {
 "w": "in",
 "seg": 11,
-"start": 34.273,
-"end": 34.339
+"start": 34.129,
+"end": 34.287
 },
 {
 "w": "stagione",
 "seg": 11,
-"start": 34.35,
-"end": 34.876
+"start": 34.287,
+"end": 34.62
 },
 {
 "w": "Fusi",
 "seg": 12,
-"start": 35.043,
-"end": 35.343
+"start": 34.771,
+"end": 35.082
 },
 {
 "w": "ne",
 "seg": 12,
-"start": 35.354,
-"end": 35.453
+"start": 35.082,
+"end": 35.223
 },
 {
 "w": "ha",
 "seg": 12,
-"start": 35.464,
-"end": 35.497
+"start": 35.223,
+"end": 35.363
 },
 {
 "w": "commessi",
 "seg": 12,
-"start": 35.508,
-"end": 35.946
+"start": 35.363,
+"end": 35.731
 },
 {
 "w": "trentasette",
 "seg": 12,
-"start": 35.957,
-"end": 36.55
+"start": 35.731,
+"end": 36.117
 },
 {
 "w": "e",
 "seg": 12,
-"start": 36.561,
-"end": 36.604
+"start": 36.264,
+"end": 36.486
 },
 {
 "w": "ha",
 "seg": 12,
-"start": 36.615,
-"end": 36.67
+"start": 36.486,
+"end": 36.644
 },
 {
 "w": "già",
 "seg": 12,
-"start": 36.681,
-"end": 36.846
+"start": 36.644,
+"end": 36.837
 },
 {
 "w": "sette",
 "seg": 12,
-"start": 36.857,
-"end": 37.153
+"start": 36.837,
+"end": 37.135
 },
 {
 "w": "gialli",
 "seg": 12,
-"start": 37.164,
-"end": 37.438
+"start": 37.135,
+"end": 37.486
 },
 {
 "w": "in",
 "seg": 12,
-"start": 37.449,
-"end": 37.525
+"start": 37.486,
+"end": 37.661
 },
 {
 "w": "poco",
 "seg": 12,
-"start": 37.536,
-"end": 37.821
+"start": 37.661,
+"end": 37.889
 },
 {
 "w": "più",
 "seg": 12,
-"start": 37.832,
-"end": 37.964
+"start": 37.889,
+"end": 38.047
 },
 {
 "w": "di",
 "seg": 12,
-"start": 37.975,
-"end": 38.074
+"start": 38.047,
+"end": 38.17
 },
 {
 "w": "mille",
 "seg": 12,
-"start": 38.085,
-"end": 38.315
+"start": 38.17,
+"end": 38.416
 },
 {
 "w": "minuti",
 "seg": 12,
-"start": 38.326,
-"end": 38.819
+"start": 38.416,
+"end": 38.732
 },
 {
 "w": "Se",
 "seg": 13,
-"start": 39.043,
-"end": 39.214
+"start": 38.811,
+"end": 38.988
 },
 {
 "w": "Kouda",
 "seg": 13,
-"start": 39.225,
-"end": 39.532
+"start": 38.988,
+"end": 39.233
 },
 {
 "w": "si",
 "seg": 13,
-"start": 39.544,
-"end": 39.669
+"start": 39.233,
+"end": 39.391
 },
 {
 "w": "gira",
 "seg": 13,
-"start": 39.68,
-"end": 39.953
+"start": 39.391,
+"end": 39.567
 },
 {
 "w": "tra",
 "seg": 13,
-"start": 39.964,
-"end": 40.146
+"start": 39.567,
+"end": 39.707
 },
 {
 "w": "le",
 "seg": 13,
-"start": 40.157,
-"end": 40.225
+"start": 39.707,
+"end": 39.865
 },
 {
 "w": "linee",
 "seg": 13,
-"start": 40.237,
-"end": 40.646
+"start": 39.865,
+"end": 40.155
 },
 {
 "w": "Fusi",
 "seg": 13,
-"start": 40.873,
-"end": 41.18
+"start": 40.187,
+"end": 40.454
 },
 {
 "w": "lo",
 "seg": 13,
-"start": 41.191,
-"end": 41.282
+"start": 40.454,
+"end": 40.629
 },
 {
 "w": "ferma",
 "seg": 13,
-"start": 41.294,
-"end": 41.748
+"start": 40.629,
+"end": 40.953
 },
 {
 "w": "In",
 "seg": 14,
-"start": 42.011,
-"end": 42.146
+"start": 41.031,
+"end": 41.228
 },
 {
 "w": "un",
 "seg": 14,
-"start": 42.158,
-"end": 42.242
+"start": 41.228,
+"end": 41.351
 },
 {
 "w": "modo",
 "seg": 14,
-"start": 42.254,
-"end": 42.494
+"start": 41.351,
+"end": 41.491
 },
 {
 "w": "o",
 "seg": 14,
-"start": 42.506,
-"end": 42.554
+"start": 41.491,
+"end": 41.614
 },
 {
 "w": "nell'altro",
 "seg": 14,
-"start": 42.566,
-"end": 43.251
+"start": 41.614,
+"end": 42.07
 },
 {
 "w": "Shpendi",
 "seg": 15,
-"start": 43.713,
-"end": 44.248
+"start": 47.746,
+"end": 48.279
 },
 {
 "w": "Delap",
 "seg": 15,
-"start": 44.441,
-"end": 44.805
+"start": 48.437,
+"end": 48.753
 },
 {
 "w": "o",
 "seg": 15,
-"start": 44.816,
-"end": 44.896
+"start": 48.753,
+"end": 48.963
 },
 {
 "w": "Fusi",
 "seg": 15,
-"start": 44.907,
-"end": 45.305
+"start": 48.963,
+"end": 49.279
 },
 {
 "w": "chi",
 "seg": 15,
-"start": 45.532,
-"end": 45.703
+"start": 49.346,
+"end": 49.476
 },
 {
 "w": "prende",
 "seg": 15,
-"start": 45.714,
-"end": 46.044
+"start": 49.476,
+"end": 49.739
 },
 {
 "w": "il",
 "seg": 15,
-"start": 46.055,
-"end": 46.1
+"start": 49.739,
+"end": 49.88
 },
 {
 "w": "giallo",
 "seg": 15,
-"start": 46.112,
-"end": 46.407
+"start": 49.88,
+"end": 50.125
 },
 {
 "w": "oggi",
 "seg": 15,
-"start": 46.419,
-"end": 46.896
+"start": 50.125,
+"end": 50.424
 },
 {
 "w": "Ditemelo",
 "seg": 16,
-"start": 47.126,
-"end": 47.638
+"start": 50.542,
+"end": 50.902
 },
 {
 "w": "nei",
 "seg": 16,
-"start": 47.65,
-"end": 47.797
+"start": 50.902,
+"end": 50.99
 },
 {
 "w": "commenti",
 "seg": 16,
-"start": 47.809,
-"end": 48.491
+"start": 50.99,
+"end": 51.529
 }
 ]
 }
