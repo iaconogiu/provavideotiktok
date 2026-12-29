@@ -1,0 +1,8 @@
+# L'app delle fiches vive in poker-chips/, il resto del repo sono i video.
+[build]
+  base = "poker-chips"
+  publish = "public"
+  command = "npm ci"
+
+[functions]
+  directory = "netlify/functions"

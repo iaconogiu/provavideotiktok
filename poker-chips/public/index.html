@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3a0f1c">
+<meta name="description" content="Le fiches del tuo tavolo da poker, sul telefono di tutti.">
+<title>Fiches</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/alfa-slab-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+
+<main id="home" hidden>
+  <header class="brand">
+    <span class="chip big" style="--c:var(--red)" aria-hidden="true"></span>
+    <h1>Fiches</h1>
+    <p>Voi portate le carte. Le fiches le conta il telefono.</p>
+  </header>
+
+  <button id="resume" class="btn plain" type="button" hidden></button>
+
+  <form id="join-form" class="card">
+    <h2>Entra in un tavolo</h2>
+    <label>Codice del tavolo
+      <input id="join-code" class="code-input" name="code" maxlength="5" minlength="5" pattern="[A-Za-z]{5}"
+        title="5 lettere" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+    </label>
+    <label>Il tuo nome
+      <input name="name" maxlength="16" autocomplete="nickname" required>
+    </label>
+    <button class="btn primary">Entra</button>
+  </form>
+
+  <button id="show-create" class="btn plain" type="button">Apri un nuovo tavolo</button>
+
+  <form id="create-form" class="card" hidden>
+    <h2>Apri un nuovo tavolo</h2>
+    <label>Il tuo nome
+      <input name="name" maxlength="16" autocomplete="nickname" required>
+    </label>
+    <label>Fiches iniziali per ciascuno
+      <input name="start" type="number" inputmode="numeric" min="1" max="1000000000" step="1" value="1000" required>
+    </label>
+    <button class="btn primary">Apri il tavolo</button>
+  </form>
+</main>
+
+<main id="table" hidden>
+  <header class="topbar">
+    <button id="share" type="button" class="code-tag" aria-label="Invita gli amici">
+      <small>Codice tavolo</small><strong id="code"></strong>
+    </button>
+    <span id="hand"></span>
+    <button id="leave" type="button" class="btn small ghost">Esci</button>
+  </header>
+
+  <p id="offline" class="offline" role="status" hidden>Connessione persa, riprovo…</p>
+
+  <section class="felt" aria-label="Piatto">
+    <span>Piatto</span>
+    <output id="pot"></output>
+    <div id="side-pots"></div>
+  </section>
+
+  <section id="host-bar" class="host-bar" aria-label="Comandi del banco" hidden>
+    <button id="award" type="button" class="btn primary">Assegna il piatto</button>
+    <button id="next-round" type="button" class="btn plain">Nuovo giro</button>
+    <button id="undo" type="button" class="btn plain">Annulla</button>
+  </section>
+
+  <ul id="players" class="players"></ul>
+  <p id="hint" class="hint"></p>
+
+  <details class="log">
+    <summary>Ultime mosse</summary>
+    <ol id="log"></ol>
+  </details>
+
+  <section id="me" class="me" aria-label="Le tue fiches">
+    <div class="me-top">
+      <div><small id="me-label">Le tue fiches</small><output id="my-stack"></output></div>
+      <button id="clear" type="button" class="btn small ghost" hidden>Azzera</button>
+      <label class="bet-field"><small>Puntata</small>
+        <input id="bet" type="number" inputmode="numeric" min="0" step="1" placeholder="0">
+      </label>
+    </div>
+    <div id="tray" class="tray"></div>
+    <div class="moves">
+      <button id="fold" type="button" class="btn plain">Passo</button>
+      <button id="call" type="button" class="btn plain">Vedo</button>
+      <button id="put" type="button" class="btn primary">Punta</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="award-dialog">
+  <form method="dialog">
+    <h2>Chi vince?</h2>
+    <p class="muted">Tocca più nomi per dividere il piatto.</p>
+    <div id="award-pots"></div>
+    <div class="dialog-actions">
+      <button class="btn plain" value="cancel">Chiudi</button>
+      <button id="award-ok" class="btn primary" type="button">Assegna</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="player-dialog">
+  <form method="dialog">
+    <h2 id="player-name"></h2>
+    <p id="player-info" class="muted"></p>
+    <label>Fiches da dare o togliere
+      <input id="give-amount" type="number" inputmode="numeric" min="1" step="1">
+    </label>
+    <div class="pair">
+      <button id="give" class="btn primary" type="button">Dai</button>
+      <button id="take" class="btn plain" type="button">Togli</button>
+    </div>
+    <div id="player-others" class="stack">
+      <button id="fold-other" class="btn plain" type="button">Fallo passare</button>
+      <button id="make-host" class="btn plain" type="button">Passagli il banco</button>
+      <button id="kick" class="btn plain" type="button">Togli dal tavolo</button>
+      <p class="muted">Se ha cambiato telefono, toglilo dal tavolo: rientrando con lo stesso nome ritrova le sue fiches.</p>
+    </div>
+    <div class="dialog-actions"><button class="btn ghost" value="cancel">Chiudi</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="alert" popover="manual"></div>
+<noscript>Per contare le fiches serve JavaScript.</noscript>
+</body>
+</html>
