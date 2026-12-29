@@ -1,5 +1,5 @@
 import { getStore } from '@netlify/blobs';
-import { GameError } from './engine.mjs';
+import { GameError, upgrade } from './engine.mjs';
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // senza I, L, O: a voce e a occhio si confondono
 const ATTEMPTS = 12;
@@ -25,6 +25,7 @@ export function cleanCode(value) {
 async function read(code) {
   const found = await store().getWithMetadata(code, { type: 'json' });
   if (!found) throw new GameError(`Nessun tavolo con codice ${code}`, 404);
+  upgrade(found.data);
   return found;
 }
 

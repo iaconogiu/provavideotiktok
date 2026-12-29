@@ -21,7 +21,7 @@ async function mutate(req) {
 
   if (body.type === 'create') {
     const { table, token } = await insertTable((code) =>
-      createTable({ code, name: body.name, start: body.start }));
+      createTable({ code, name: body.name, start: body.start, ante: body.ante }));
     return json({ token, view: viewFor(table, token) });
   }
 

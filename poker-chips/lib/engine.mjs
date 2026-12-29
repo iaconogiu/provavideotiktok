@@ -1,4 +1,9 @@
 // Regole del tavolo: funzioni pure su un oggetto `table`, senza rete né storage.
+//
+// Una mano di poker all'italiana passa per tre fasi:
+//   'start' si mettono gli inviti (saltata se l'invito è 0)
+//   'open'  carte date, primo giro: qualcuno apre, oppure si rifà la mano e il piatto resta
+//   'draw'  carte cambiate, secondo e ultimo giro
 
 export class GameError extends Error {
   constructor(message, status = 400) {
@@ -7,7 +12,7 @@ export class GameError extends Error {
   }
 }
 
-const MAX_PLAYERS = 12;
+const MAX_PLAYERS = 8; // oltre, le carte non bastano per il cambio
 const MAX_CHIPS = 1_000_000_000;
 const MAX_UNDO = 15;
 const MAX_LOG = 40;
@@ -16,11 +21,17 @@ const MAX_SEEN = 60;
 const fmt = (n) => n.toLocaleString('it-IT', { useGrouping: 'always' });
 const present = (t) => t.players.filter((p) => !p.gone);
 const live = (t) => t.players.filter((p) => !p.gone && !p.folded);
-const potTotal = (t) => t.players.reduce((sum, p) => sum + p.hand, 0);
+const potTotal = (t) => t.players.reduce((sum, p) => sum + p.hand, t.carry);
+const roundMax = (t) => Math.max(0, ...t.players.map((p) => p.round));
+const firstPhase = (t) => (t.ante ? 'start' : 'open');
 
 function chips(value, message = 'Importo non valido') {
   if (!Number.isInteger(value) || value <= 0 || value > MAX_CHIPS) throw new GameError(message);
   return value;
+}
+
+function anteAmount(value) {
+  return value === 0 ? 0 : chips(value, 'Invito non valido');
 }
 
 function cleanName(value) {
@@ -38,10 +49,11 @@ function addLog(t, text) {
 /** Salva le fiches di tutti prima di una mossa, così il banco può annullarla. */
 function checkpoint(t, what) {
   const state = {};
-  for (const { id, stack, hand, round, folded, bought } of t.players) {
-    state[id] = { stack, hand, round, folded, bought };
+  for (const { id, stack, hand, round, folded, bought, inCarry } of t.players) {
+    state[id] = { stack, hand, round, folded, bought, inCarry };
   }
-  t.undo.push({ what, handNo: t.handNo, state });
+  const { handNo, phase, openerId, carry, ante } = t;
+  t.undo.push({ what, table: { handNo, phase, openerId, carry, ante }, state });
   if (t.undo.length > MAX_UNDO) t.undo.shift();
 }
 
@@ -55,22 +67,36 @@ function newPlayer(t, name) {
     hand: 0, // messo nel piatto in questa mano
     round: 0, // messo in questo giro di puntate
     folded: false,
+    inCarry: false, // ha fiches nel piatto rimasto da mani non aperte
     gone: false,
   };
 }
 
-export function createTable({ code, name, start }) {
+/** Porta alla forma attuale i tavoli salvati prima delle regole all'italiana. */
+export function upgrade(t) {
+  if (t.phase) return t;
+  Object.assign(t, { ante: 0, phase: 'open', openerId: null, carry: 0, undo: [] });
+  for (const p of t.players) p.inCarry = false;
+  return t;
+}
+
+export function createTable({ code, name, start, ante = 0 }) {
   const t = {
     code,
     rev: 1,
     handNo: 1,
     start: chips(start, 'Scegli con quante fiches si parte'),
+    ante: anteAmount(ante),
+    phase: 'open',
+    openerId: null, // chi ha aperto: dopo il cambio parla per primo
+    carry: 0, // piatto rimasto da mani in cui nessuno ha aperto
     hostId: null,
     players: [],
     undo: [],
     log: [],
     seen: [],
   };
+  t.phase = firstPhase(t);
   const host = newPlayer(t, cleanName(name));
   t.players.push(host);
   t.hostId = host.id;
@@ -95,6 +121,7 @@ export function joinTable(t, rawName) {
     addLog(t, `${player.name} rientra`);
   } else {
     player = newPlayer(t, name);
+    player.folded = t.players.some((p) => p.hand > 0); // a mano iniziata aspetta la prossima
     t.players.push(player);
     addLog(t, `${name} si siede con ${fmt(t.start)}`);
   }
@@ -110,7 +137,7 @@ export function joinTable(t, rawName) {
 export function computePots(t) {
   const total = potTotal(t);
   if (!total) return [];
-  const contenders = live(t).filter((p) => p.hand > 0);
+  const contenders = live(t).filter((p) => p.hand > 0 || p.inCarry);
   if (!contenders.length) {
     const others = live(t).length ? live(t) : present(t);
     return [{ amount: total, eligible: others.map((p) => p.id) }];
@@ -123,29 +150,91 @@ export function computePots(t) {
     below = level;
     return { amount, eligible: contenders.filter((p) => p.hand >= level).map((p) => p.id) };
   });
+  pots[0].amount += t.carry;
   // Chi ha passato può aver messo più di chi è rimasto: l'eccedenza va all'ultimo piatto.
   pots.at(-1).amount += total - pots.reduce((sum, pot) => sum + pot.amount, 0);
   return pots;
 }
 
+/** Fine mano: tutti di nuovo in gioco, si riparte dagli inviti. */
+function newHand(t) {
+  for (const p of t.players) Object.assign(p, { hand: 0, round: 0, folded: false });
+  t.handNo++;
+  t.phase = firstPhase(t);
+  t.openerId = null;
+}
+
+/** Prima di cambiare le carte o assegnare il piatto, tutti devono aver visto o passato. */
+function requireSettled(t) {
+  const late = live(t).find((p) => p.stack > 0 && p.round < roundMax(t));
+  if (late) throw new GameError(`${late.name} deve ancora vedere o passare`);
+}
+
 const actions = {
+  ante(t, me) {
+    requireHost(t, me);
+    if (t.phase !== 'start') throw new GameError('Gli inviti sono già nel piatto');
+    if (live(t).filter((p) => p.stack > 0 || p.inCarry).length < 2) {
+      throw new GameError('Servono almeno due giocatori con fiches');
+    }
+    checkpoint(t, 'inviti');
+    for (const p of live(t)) {
+      const paid = Math.min(t.ante, p.stack);
+      p.stack -= paid;
+      p.hand += paid;
+      if (!paid && !p.inCarry) p.folded = true;
+    }
+    t.phase = 'open';
+    addLog(t, `Inviti da ${fmt(t.ante)} nel piatto`);
+  },
+
+  setAnte(t, me, { amount }) {
+    requireHost(t, me);
+    const ante = anteAmount(amount);
+    checkpoint(t, 'cambio invito');
+    t.ante = ante;
+    // Se la mano non è cominciata il nuovo invito vale subito, altrimenti dalla prossima.
+    if (!t.players.some((p) => p.hand > 0)) t.phase = firstPhase(t);
+    addLog(t, ante ? `L'invito ora è ${fmt(ante)}` : 'Si gioca senza invito');
+  },
+
+  /** Nessuno ha le carte per aprire: il piatto resta e si ridanno le carte. */
+  noOpen(t, me) {
+    requireHost(t, me);
+    if (t.phase !== 'open' || roundMax(t)) throw new GameError('Qualcuno ha già aperto');
+    checkpoint(t, 'nessuno apre');
+    for (const p of t.players) {
+      t.carry += p.hand;
+      if (p.hand > 0) p.inCarry = true;
+    }
+    newHand(t);
+    addLog(t, 'Nessuno apre: il piatto resta');
+  },
+
   bet(t, me, { amount }) {
     chips(amount);
+    if (t.phase === 'start') throw new GameError('Prima si mettono gli inviti');
     if (me.folded) throw new GameError('Hai passato: aspetta la prossima mano');
     if (amount > me.stack) throw new GameError(`Hai solo ${fmt(me.stack)} fiches`);
+    const call = roundMax(t) - me.round;
+    if (amount < call && amount < me.stack) throw new GameError(`Per vedere servono ${fmt(call)}`);
+    const opens = t.phase === 'open' && !roundMax(t);
     checkpoint(t, `puntata di ${me.name}`);
+    if (opens) t.openerId = me.id;
     me.stack -= amount;
     me.hand += amount;
     me.round += amount;
-    addLog(t, `${me.name} mette ${fmt(amount)}${me.stack ? '' : ' ed è all-in'}`);
+    const verb = opens ? 'apre con' : !call ? 'punta'
+      : amount > call ? `rilancia di ${fmt(amount - call)} e mette` : 'vede e mette';
+    addLog(t, `${me.name} ${verb} ${fmt(amount)}${me.stack ? '' : ', all-in'}`);
   },
 
   fold(t, me, { playerId }) {
     const p = playerId && playerId !== me.id ? target(t, me, playerId) : me;
     if (p.folded) throw new GameError(`${p.name} ha già passato`);
-    if (!live(t).some((o) => o !== p && (o.stack > 0 || o.hand > 0))) {
-      throw new GameError('È rimasto un solo giocatore: assegna il piatto');
-    }
+    if (!p.stack && p.hand > 0) throw new GameError(`${p.name} è all-in: resta in gioco`);
+    // Senza una puntata da vedere, «passo» (o «parola») si dice a voce e si resta in gioco.
+    if (p.round >= roundMax(t)) throw new GameError('Non c\'è una puntata da vedere: si resta in gioco');
     checkpoint(t, `${p.name} passa`);
     p.folded = true;
     addLog(t, `${p.name} passa`);
@@ -153,16 +242,20 @@ const actions = {
 
   nextRound(t, me) {
     requireHost(t, me);
-    if (!t.players.some((p) => p.round > 0)) throw new GameError('Nessuno ha puntato in questo giro');
-    checkpoint(t, 'fine giro');
+    if (t.phase !== 'open') throw new GameError('Le carte sono già state cambiate');
+    if (!roundMax(t)) throw new GameError('Nessuno ha ancora aperto');
+    requireSettled(t);
+    checkpoint(t, 'cambio carte');
     for (const p of t.players) p.round = 0;
-    addLog(t, 'Nuovo giro di puntate');
+    t.phase = 'draw';
+    addLog(t, 'Cambio carte');
   },
 
   award(t, me, { winners, total }) {
     requireHost(t, me);
     const pots = computePots(t);
     if (!pots.length) throw new GameError('Il piatto è vuoto');
+    requireSettled(t);
     // Se qualcuno ha puntato mentre il banco sceglieva, la scelta non vale più.
     if (total !== potTotal(t) || !Array.isArray(winners) || winners.length !== pots.length) {
       throw new GameError('Il piatto è cambiato: scegli di nuovo', 409);
@@ -183,11 +276,10 @@ const actions = {
         p.stack += won.get(p.id);
         addLog(t, `${p.name} incassa ${fmt(won.get(p.id))}`);
       }
-      p.hand = 0;
-      p.round = 0;
-      p.folded = false;
+      p.inCarry = false;
     }
-    t.handNo++;
+    t.carry = 0;
+    newHand(t);
   },
 
   give(t, me, { playerId, amount }) {
@@ -209,7 +301,7 @@ const actions = {
     const last = t.undo.pop();
     if (!last) throw new GameError('Niente da annullare');
     for (const p of t.players) Object.assign(p, last.state[p.id]);
-    t.handNo = last.handNo;
+    Object.assign(t, last.table);
     addLog(t, `Annullato: ${last.what}`);
   },
 
@@ -224,7 +316,7 @@ const actions = {
     const p = playerId && playerId !== me.id ? target(t, me, playerId) : me;
     p.gone = true;
     p.token = null;
-    if (p.hand > 0) p.folded = true;
+    if (p.hand > 0 || p.inCarry) p.folded = true;
     if (t.hostId === p.id && present(t).length) t.hostId = present(t)[0].id;
     addLog(t, `${p.name} lascia il tavolo`);
   },
@@ -270,11 +362,14 @@ export function viewFor(t, token) {
     rev: t.rev,
     handNo: t.handNo,
     start: t.start,
+    ante: t.ante,
+    phase: t.phase,
+    openerId: t.openerId,
     meId: me?.id ?? null,
     hostId: t.hostId,
     pot: potTotal(t),
     pots: computePots(t),
-    roundMax: Math.max(0, ...t.players.map((p) => p.round)),
+    roundMax: roundMax(t),
     undo: t.undo.at(-1)?.what ?? null,
     log: t.log,
     players: present(t).map(({ id, name, stack, bought, hand, round, folded }) => (

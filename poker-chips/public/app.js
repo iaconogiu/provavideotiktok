@@ -153,7 +153,7 @@ $('create-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const name = e.target.elements.name.value.trim();
   run(async () => {
-    const res = await post({ type: 'create', name, start: e.target.elements.start.valueAsNumber });
+    const res = await post({ type: 'create', name, start: e.target.elements.start.valueAsNumber, ante: e.target.elements.ante.valueAsNumber });
     saved.set('fiches:nome', name);
     takeSeat(res.view.code, res.token, res.view);
   });
@@ -192,6 +192,7 @@ $('share').addEventListener('click', async () => {
 const me = () => view.players.find((p) => p.id === view.meId);
 const isHost = () => view.hostId === view.meId;
 const nameOf = (id) => view.players.find((p) => p.id === id)?.name ?? '?';
+const lateOne = () => view.players.find((p) => !p.folded && p.stack && p.round < view.roundMax);
 const toCall = () => Math.min(me().stack, view.roundMax - me().round);
 const betValue = () => Math.max(0, Math.trunc($('bet').valueAsNumber) || 0);
 
@@ -214,14 +215,12 @@ function show(next) {
   $('code').textContent = view.code;
   $('hand').textContent = `Mano ${view.handNo}`;
   $('pot').textContent = fmt(view.pot);
-  // Finché nessuno è all-in, le differenze sono solo puntate ancora da vedere.
-  const allIn = view.players.some((p) => !p.folded && !p.stack && p.hand);
-  $('side-pots').replaceChildren(...(allIn && view.pots.length > 1 ? view.pots.map((pot, i) =>
+  // Finché qualcuno deve vedere, i piatti secondari non sono ancora definitivi.
+  $('side-pots').replaceChildren(...(!lateOne() && view.pots.length > 1 ? view.pots.map((pot, i) =>
     el('span', { textContent: `${potName(i)}: ${fmt(pot.amount)}` })) : []));
 
-  $('host-bar').hidden = !isHost();
-  $('award').disabled = !view.pot;
-  $('next-round').disabled = !view.roundMax;
+  $('phase').textContent = phaseText();
+  drawHostBar();
   $('undo').disabled = !view.undo;
   $('undo').title = view.undo ? `Annulla: ${view.undo}` : '';
 
@@ -235,9 +234,38 @@ function show(next) {
     el('span', { textContent: text }))));
 
   $('my-stack').textContent = fmt(me().stack);
-  $('me-label').textContent = me().folded ? 'Hai passato questa mano' : 'Le tue fiches';
+  $('me-label').textContent = !me().folded ? 'Le tue fiches'
+    : me().hand ? 'Hai passato questa mano' : 'Giochi dalla prossima mano';
+  $('change-ante').hidden = !isHost();
+  $('change-ante').textContent = view.ante ? `Invito ${fmt(view.ante)}: cambia` : 'Senza invito: cambia';
+  // Mazzo ridotto: la carta più bassa è 11 meno il numero di giocatori.
+  const seats = view.players.length;
+  $('deck').textContent = seats < 2 ? '' : `In ${seats} si gioca con le carte dal ${11 - seats} in su.`;
   drawTray();
   drawMoves();
+}
+
+function phaseText() {
+  const opener = view.players.find((p) => p.id === view.openerId && !p.folded)?.name;
+  if (view.phase === 'start') return `Inviti da ${fmt(view.ante)} a testa`;
+  if (view.phase === 'draw') return opener ? `Carte cambiate: parla ${opener}, che ha aperto` : 'Carte cambiate, ultimo giro';
+  if (view.roundMax) return opener ? `Ha aperto ${opener}` : 'Primo giro';
+  return 'Si apre con coppia di J o meglio';
+}
+
+/** Il banco vede in evidenza il passo successivo della mano. */
+function drawHostBar() {
+  $('host-bar').hidden = !isHost();
+  const [label, type] = view.phase === 'start' ? ['Metti gli inviti', 'ante']
+    : view.roundMax ? ['Cambio carte', 'nextRound'] : ['Nessuno apre', 'noOpen'];
+  const alone = view.players.filter((p) => !p.folded).length === 1;
+  const finish = view.phase === 'draw' || (alone && view.pot > 0);
+  $('step').hidden = finish;
+  $('step').textContent = label;
+  $('step').onclick = () => move(type);
+  $('step').className = `btn ${type === 'noOpen' ? 'plain' : 'primary'}`;
+  $('award').className = `btn ${finish ? 'primary' : 'plain'}`;
+  $('award').disabled = !view.pot;
 }
 
 const potName = (i) => (i ? `Secondario${view.pots.length > 2 ? ` ${i}` : ''}` : 'Principale');
@@ -245,7 +273,7 @@ const potName = (i) => (i ? `Secondario${view.pots.length > 2 ? ` ${i}` : ''}` :
 function playerRow(p) {
   const tags = [p.id === view.meId && 'tu', p.id === view.hostId && 'banco'].filter(Boolean).join(', ');
   const status = el('span', { className: 'status' });
-  if (p.folded) status.textContent = 'Ha passato';
+  if (p.folded) status.textContent = p.hand ? 'Ha passato' : 'Fuori da questa mano';
   else if (!p.stack && p.hand) status.append(el('b', { textContent: 'All-in' }), ` con ${fmt(p.hand)}`);
   else if (p.round) status.append('Ha messo ', el('b', { textContent: fmt(p.round) }));
   else if (p.hand) status.textContent = `${fmt(p.hand)} nel piatto`;
@@ -288,21 +316,24 @@ function setBet(amount) {
 function drawMoves() {
   const mine = me();
   const amount = betValue();
-  const out = mine.folded || !mine.stack;
+  const out = mine.folded || !mine.stack || view.phase === 'start';
+  const call = toCall();
   for (const chip of $('tray').querySelectorAll('.chip')) {
     chip.disabled = out || amount + Number(chip.value) > mine.stack;
   }
   $('clear').hidden = !amount;
   $('bet').disabled = out;
-  $('fold').disabled = mine.folded || !view.pot;
-  const call = toCall();
+  $('fold').disabled = mine.folded || !mine.stack || mine.round >= view.roundMax;
   $('call').disabled = mine.folded || call <= 0;
   $('call').textContent = call > 0 ? `Vedo ${fmt(call)}` : 'Vedo';
   // Senza importo il tasto propone l'all-in, che chiede conferma.
   $('put').className = `btn ${amount ? 'primary' : 'plain'}`;
-  $('put').disabled = out || amount > mine.stack;
+  $('put').disabled = out || amount > mine.stack || (amount > 0 && amount < call);
   $('put').textContent = amount > mine.stack ? 'Fiches insufficienti'
-    : amount && amount < mine.stack ? `Punta ${fmt(amount)}` : `All-in ${fmt(mine.stack)}`;
+    : !amount || amount === mine.stack ? `All-in ${fmt(mine.stack)}`
+      : amount < call ? `Minimo ${fmt(call)}`
+        : call > 0 ? (amount > call ? `Rilancio di ${fmt(amount - call)}` : `Vedo ${fmt(call)}`)
+          : `${view.phase === 'open' ? 'Apro con' : 'Punto'} ${fmt(amount)}`;
 }
 
 $('clear').addEventListener('click', () => setBet(0));
@@ -319,7 +350,6 @@ $('call').addEventListener('click', async () => {
   if (await move('bet', { amount: toCall() })) setBet(0);
 });
 $('fold').addEventListener('click', () => move('fold'));
-$('next-round').addEventListener('click', () => move('nextRound'));
 $('undo').addEventListener('click', () => {
   if (confirm(`Annullare l'ultima mossa (${view.undo})?`)) move('undo');
 });
@@ -329,6 +359,8 @@ $('undo').addEventListener('click', () => {
 let award = null; // { total, pots, picks: [Set] }
 
 $('award').addEventListener('click', () => {
+  const late = lateOne();
+  if (late) return toast(`${late.name} deve ancora vedere o passare`);
   award = {
     total: view.pot,
     pots: view.pots,
@@ -378,7 +410,7 @@ function openPlayer(id) {
   $('player-info').textContent = `Ha ${fmt(p.stack)} fiches, ne ha ricevute ${fmt(p.bought)}.`;
   $('give-amount').value = view.start;
   $('player-others').hidden = id === view.meId;
-  $('fold-other').disabled = p.folded || !view.pot;
+  $('fold-other').disabled = p.folded || !p.stack || p.round >= view.roundMax;
   $('player-dialog').showModal();
 }
 
@@ -398,6 +430,18 @@ $('fold-other').addEventListener('click', () => onPicked('fold'));
 $('make-host').addEventListener('click', () => onPicked('makeHost'));
 $('kick').addEventListener('click', () => {
   if (confirm(`Togliere ${nameOf(picked)} dal tavolo?`)) onPicked('leave');
+});
+
+/* ---------- invito ---------- */
+
+$('change-ante').addEventListener('click', () => {
+  $('ante-amount').value = view.ante;
+  $('ante-dialog').showModal();
+});
+$('ante-close').addEventListener('click', () => $('ante-dialog').close());
+$('ante-dialog').querySelector('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (await move('setAnte', { amount: $('ante-amount').valueAsNumber })) $('ante-dialog').close();
 });
 
 /* ---------- avvisi ---------- */

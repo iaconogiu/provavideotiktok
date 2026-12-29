@@ -17,7 +17,7 @@
   <header class="brand">
     <span class="chip big" style="--c:var(--red)" aria-hidden="true"></span>
     <h1>Fiches</h1>
-    <p>Voi portate le carte. Le fiches le conta il telefono.</p>
+    <p>Poker all'italiana: voi portate le carte, le fiches le conta il telefono.</p>
   </header>
 
   <button id="resume" class="btn plain" type="button" hidden></button>
@@ -44,6 +44,9 @@
     <label>Fiches iniziali per ciascuno
       <input name="start" type="number" inputmode="numeric" min="1" max="1000000000" step="1" value="1000" required>
     </label>
+    <label>Invito a ogni mano (0 per giocare senza)
+      <input name="ante" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="10" required>
+    </label>
     <button class="btn primary">Apri il tavolo</button>
   </form>
 </main>
@@ -63,16 +66,29 @@
     <span>Piatto</span>
     <output id="pot"></output>
     <div id="side-pots"></div>
+    <p id="phase"></p>
   </section>
 
   <section id="host-bar" class="host-bar" aria-label="Comandi del banco" hidden>
-    <button id="award" type="button" class="btn primary">Assegna il piatto</button>
-    <button id="next-round" type="button" class="btn plain">Nuovo giro</button>
+    <button id="step" type="button" class="btn primary"></button>
+    <button id="award" type="button" class="btn plain">Assegna il piatto</button>
     <button id="undo" type="button" class="btn plain">Annulla</button>
   </section>
 
   <ul id="players" class="players"></ul>
   <p id="hint" class="hint"></p>
+  <button id="change-ante" type="button" class="btn plain" hidden></button>
+
+  <details class="log">
+    <summary>Carte e punti all'italiana</summary>
+    <p id="deck"></p>
+    <ol class="ranks">
+      <li>Scala reale</li><li>Poker</li><li>Colore</li><li>Full</li><li>Tris</li>
+      <li>Scala</li><li>Doppia coppia</li><li>Coppia</li><li>Carta più alta</li>
+    </ol>
+    <p class="muted">Il colore batte il full. A parità di punto decidono i semi: cuori, quadri, fiori, picche.
+      Tra le scale reali la minima batte la massima.</p>
+  </details>
 
   <details class="log">
     <summary>Ultime mosse</summary>
@@ -126,6 +142,20 @@
       <p class="muted">Se ha cambiato telefono, toglilo dal tavolo: rientrando con lo stesso nome ritrova le sue fiches.</p>
     </div>
     <div class="dialog-actions"><button class="btn ghost" value="cancel">Chiudi</button></div>
+  </form>
+</dialog>
+
+<dialog id="ante-dialog">
+  <form>
+    <h2>Invito</h2>
+    <label>Fiches a testa per ogni mano
+      <input id="ante-amount" type="number" inputmode="numeric" min="0" max="1000000000" step="1" required>
+    </label>
+    <p class="muted">A mano iniziata vale dalla prossima. Con 0 si gioca senza invito.</p>
+    <div class="dialog-actions">
+      <button id="ante-close" class="btn plain" type="button">Chiudi</button>
+      <button class="btn primary">Salva</button>
+    </div>
   </form>
 </dialog>
 
