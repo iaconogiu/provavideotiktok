@@ -4,10 +4,10 @@ const {chromium}=require('playwright'),{spawn,execFileSync}=require('child_proce
 const [,,mode,html,out,...rest]=process.argv, url='file://'+path.resolve(html)+'#render';
 const BT=['-color_range','tv','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709'];
 const open=async()=>{const b=await chromium.launch({args:['--disable-gpu-vsync']});const p=await b.newPage({viewport:{width:1920,height:1080}});p.on('pageerror',e=>{console.error('ERRORE',e.message);process.exitCode=1});await p.goto(url);return[b,p]};
-const shot=(p,t,sh,n)=>p.evaluate(([t,sh,n])=>{seek(t,sh,n);return new Promise(r=>cv.toBlob(async b=>{const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));r(btoa(s))},'image/jpeg',1))},[t,sh,n]).then(s=>Buffer.from(s,'base64'));
+const shot=(p,t,sh,n)=>p.evaluate(([t,sh,n])=>{seek(t,sh,n);return cv.toDataURL('image/jpeg',1).slice(23)},[t,sh,n]).then(s=>Buffer.from(s,'base64')); // toBlob è 10 volte più lento
 (async()=>{
   if(mode==='still'){fs.mkdirSync(out,{recursive:true});const[b,p]=await open();for(const t of rest)fs.writeFileSync(`${out}/t${(+t).toFixed(2).padStart(5,'0')}.jpg`,await shot(p,+t,0,1));await b.close();return}
-  const W=+(rest[1]||4),FPS=60,SUB=3,N=Math.round(19.35*FPS),parts=[];
+  const W=+(rest[1]||4),FPS=60,SUB=3,N=Math.round(+fs.readFileSync(html,'utf8').match(/DUR=([\d.]+)/)[1]*FPS),parts=[];
   await Promise.all([...Array(W)].map(async(_,w)=>{
     const a=Math.round(N*w/W),z=Math.round(N*(w+1)/W),f=`${out}.${w}.mkv`;parts[w]=f;const[b,p]=await open();
     const ff=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-c:v','mjpeg','-r',String(FPS*SUB),'-i','-','-vf',`tmix=frames=${SUB},select=eq(mod(n\\,${SUB})\\,${SUB-1}),setpts=N/${FPS}/TB,scale=in_color_matrix=bt601:in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuv444p`,'-r',String(FPS),'-c:v','libx264','-preset','ultrafast','-crf','6',...BT,'-threads','1',f],{stdio:['pipe','inherit','inherit']});
