@@ -9,7 +9,7 @@ font, wav, out = sys.argv[1:4]; END, CUT, BEAT, LAST = map(float, sys.argv[4:8])
 f = TTFont(font); gs = f.getGlyphSet(); cm = f.getBestCmap(); cap = gs['H'] and __import__('fontTools.pens.boundsPen',fromlist=['x']).BoundsPen(gs)
 gs['H'].draw(cap); cap = cap.bounds[3]
 G = {}
-for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZÀÈÉÌÒÙ&'0123456789 ":
+for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZÀÈÉÌÒÙ&'-0123456789 ":
     n = cm[ord("’" if ch == "'" else ch)]; p = DecomposingRecordingPen(gs); gs[n].draw(p)
     cs, cur = [], []
     for op, a in p.value:
