@@ -1,6 +1,6 @@
-// UNA SOLA LUCE — motore. Tutto è funzione pura di t.
+// SOLO PAROLE — motore. Tutto è funzione pura di t.
 const W=1920,H=1080,CX=960,CY=540;
-const G='#D8FF00',V='#6A1BFF',R='#FF3D00',K='#050505',N='#FFFFFF'; // giallo acido, viola, rosso arancio, nero, bianco
+const G='#B5A98F',V='#3D4D5C',R='#B65B45',K='#141413',N='#EAE4D8'; // sabbia, ardesia, mattone, nero morbido, bianco panna
 const BEAT=60/140,PH=.216,DUR=42.2,TAU=Math.PI*2,sin=Math.sin,cos=Math.cos,OM=TAU/DUR;
 const cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,lerp=(a,b,u)=>a+(b-a)*u;
 const xo=(t,a,d)=>{const u=cl((t-a)/d);return u>=1?1:(1-Math.pow(2,-10*u))/(1-Math.pow(2,-10))};
