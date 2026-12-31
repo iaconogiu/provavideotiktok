@@ -4,7 +4,7 @@
 /* Nessuna figura: sono le parole a fare quello che dicono. Lo schermo è sempre pieno di testo elastico
    e ogni parola nuova si prende lo spazio di quella prima. Funzione pura di t: window.seek(t). */
 const GL=/*GLYPHS*/;
-const K='#0c0c0e',W='#f6f3ec',R='#f0162f',C='#e0a45c',G='#22c45e';
+const K='#0c0c0e',W='#f6f3ec',R='#c4342f',C='#d3a066',G='#5fa06c';
 const DUR=20.66,cv=document.getElementById('c'),main=cv.getContext('2d',{alpha:false});let c=main;
 const BEATS=[-.37,.08,.46,.85,1.22,1.62,2.06,2.52,2.96,3.44,3.86,4.3,4.75,5.22,5.67,6.13,6.58,7.03,7.51,7.98,8.4,8.84,9.26,9.71,10.15,10.71,11.19,11.66,12.11,12.57,13.01,13.46,14.06,14.51,14.96,15.5,15.98,16.46,16.91,17.36,17.82,18.27,18.78,19.32,19.77,20.22,20.67];
 const {sin,cos,PI,abs,max,min,hypot,floor,exp}=Math;
@@ -21,24 +21,24 @@ const rnd=(a,b)=>{const s=sin(a*127.1+b*311.7)*43758.5453;return s-floor(s)};
 const FX={
  cade:{w:(a,b,A,B,p,t,q)=>[a,b+9000*max(0,q-.27-.012*p.j)**2]},
  cola:{w:(a,b,A,B,p,t,q)=>[a,b*mix(.5,mix(.8,1,rnd(p.j,3)),O(q,.02+.05*rnd(p.j,1),.5))]},
- parla:{w:(a,b,A,B,p,t)=>{const o=.5+.5*cos(t*27),h=mix(.42,mix(.3,1,sin(PI*p.u)**.7),o);return[a,B/2+(b-B/2)*h]}},
- lingua:{w:(a,b,A,B,p,t,q)=>[a,b*mix(1,.36+.64*max(0,sin(PI*cl(p.u+.07*sin(t*17))))**.8,O(q,0,.2))]},
- lente:{lw:(j,n,t)=>1+2.2*exp(-((j-tick(t,k=>(k*2)%n))**2)/1.1)},
+ parla:{w:(a,b,A,B,p,t)=>{const o=.5+.5*cos(t*27),h=mix(.62,mix(.55,1,sin(PI*p.u)**.7),o);return[a,B/2+(b-B/2)*h]}},
+ lingua:{w:(a,b,A,B,p,t,q)=>[a,b*mix(1,.8+.4*max(0,sin(PI*cl(p.u+.07*sin(t*17))))**.8,O(q,0,.2))]},
+ lente:{lw:(j,n,t)=>1+.75*exp(-((j-tick(t,k=>(k*2)%n))**2)/1.1)},
  pelo:{pelo:1},
- onda:{w:(a,b,A,B,p,t)=>[a,b*.84+B*.08+B*.075*sin(p.u*7-t*9)]},
- stringe:{w:(a,b,A,B,p,t,q)=>[a,B/2+(b-B/2)*mix(1,.3+.7*abs(2*p.u-1)**1.3,O(q,.03,.25))]},
- bacio:{w:(a,b,A,B,p,t,q)=>{const k=.5+.5*O(q,0,.25)*(.75+.25*beat(t)),s=mix(.45,1,sin(PI*p.u)**.8);return[a,B/2+(b-B/2)*mix(1,s,k)]}},
- giu:{w:(a,b,A,B,p,t,q)=>[a,B-(B-b)*mix(1,.42,I(q,.2,.28))]},
+ onda:{w:(a,b,A,B,p,t)=>[a,b+B*.14*sin(p.u*7-t*9)]},
+ stringe:{w:(a,b,A,B,p,t,q)=>[a,B/2+(b-B/2)*mix(1,.5+.5*abs(2*p.u-1)**1.3,O(q,.03,.25))]},
+ bacio:{w:(a,b,A,B,p,t,q)=>{const k=.5+.5*O(q,0,.25)*(.75+.25*beat(t)),s=mix(.6,1,sin(PI*p.u)**.8);return[a,B/2+(b-B/2)*mix(1,s,k)]}},
+ giu:{pos:q=>mix(.5,1,I(q,.2,.28))},
  zip:{zip:1},
- sale:{w:(a,b,A,B,p,t)=>[a+20*sin(p.v*5+t*8),b*.86+B*.07+B*.07*sin(p.u*5+t*7)]},
- barre:{lh:(j,n,t,q)=>mix(.3,mix(.5,1,n>1?j/(n-1):1),O(q,.03+.05*j,.22))},
- eq:{lh:(j,n,t)=>tick(t,k=>mix(.42,1,rnd(k,j+2)))},
- cresce:{lh:(j,n,t,q)=>mix(.45,1,O(q,.025*j,.3))-.12*beat(t)*(j%2)},
+ sale:{w:(a,b,A,B,p,t)=>[a+20*sin(p.v*5+t*8),b+B*.12*sin(p.u*5+t*7)]},
+ barre:{lh:(j,n,t,q)=>mix(.4,mix(.62,1,n>1?j/(n-1):1),O(q,.03+.05*j,.22))},
+ eq:{lh:(j,n,t)=>tick(t,k=>mix(.66,1,rnd(k,j+2)))},
+ cresce:{lh:(j,n,t,q)=>mix(.6,1,O(q,.025*j,.3))-.12*beat(t)*(j%2)},
  fessura:{fes:1},
- sorriso:{w:(a,b,A,B,p,t,q)=>{const s=O(q,.06,.3)*(1-.12*beat(t)),m=1-(2*p.u-1)**2,T=mix(.12,.03+.2*m,s),E=mix(.88,.6+.38*m,s);return[a,B*(T+p.v*(E-T))]}},
+ sorriso:{w:(a,b,A,B,p,t,q)=>[a,b+B*.75*(.6-(2*p.u-1)**2)*O(q,.06,.3)*(1-.15*beat(t))]},
  chiude:{w:(a,b,A,B,p,t,q)=>[a,B/2+(b-B/2)*mix(1,.1,I(q,.2,.14))]},
- solo:{w:(a,b,A,B,p,t,q)=>{const s=mix(1,.5,O(q,.04,.22));return[A/2+(a-A/2)*s,B/2+(b-B/2)*s]}},
- applauso:{w:(a,b,A,B,p,t)=>[a,b*.88+B*.06+B*.06*(p.j%2?1:-1)*tick(t,k=>k%2?1:-1)]},
+ solo:{noeco:1,w:(a,b,A,B,p,t,q)=>{const s=mix(1,.72,O(q,.04,.22));return[A/2+(a-A/2)*s,B/2+(b-B/2)*s]}},
+ applauso:{w:(a,b,A,B,p,t)=>[a,b+B*.05*(p.j%2?1:-1)*tick(t,k=>k%2?1:-1)]},
 };
 // ═══ la canzone: [inizio, da che lato entra, righe]; riga = [parola, tempo, fondo, inchiostro, modo, opzioni] ═══
 // lati: U sopra, D sotto, L sinistra, R destra; H e V: il foglio è la faccia di un cubo che gira
@@ -48,7 +48,7 @@ const F=[
  [.92,'R',[['PARLI',.92,C,K,'parla'],['LA',1.1,K,C],['LINGUA',1.22,W,R,'lingua',{big:3}]]],
  [1.5,'H',[['CHE',1.5,K,W],['CONOSCE',1.74,R,W,'lente',{big:2}]]],
  [2.32,'D',[['STO',2.32,W,K],['ASPETTANDO',2.46,C,K,'lente'],['ASPETTANDO',2.62,K,C,'lente',{keep:1}],['ASPETTANDO',2.76,C,K,'lente']]],
- [2.92,'V',[["L'IMPORTANTE",2.94,R,W,'lente',{rot:1,cols:[0,0,3.2]}]]],
+ [2.92,'V',[["L'IMPORTANTE",2.94,R,W,'lente',{rot:1}]]],
  [3.52,'L',[["DI 'STA",3.52,K,W],['VITA',3.84,W,K,'eq',{big:2.4}]]],
  [4.06,'D',[['IN',4.08,K,C],['PELLICCIA',4.2,C,K,'pelo',{big:2.6}]]],
  [4.56,'U',[['DI',4.57,R,W],['CAMOSCIO',4.75,C,K,'pelo+onda',{big:3}]]],
@@ -61,7 +61,7 @@ const F=[
  [9.5,'V',[['GIUBBOTTO',9.52,K,W,'zip',{rot:1,sotto:C}]]],
  [10.16,'D',[['PRIMA',10.18,W,K,'eq'],['ALCOTT',10.46,R,W,'lente',{big:2.6}]]],
  [11.2,'U',[['PER IL',11.22,K,W],['PROFUMO',11.44,W,K,'sale',{big:2.6}]]],
- [11.74,'H',[['DI',11.76,K,W],['ABERCROMBIE',11.88,C,K,'lente',{rot:1,big:6,keep:6,cols:[0,0,12.3]}]]],
+ [11.74,'H',[['DI',11.76,K,W],['ABERCROMBIE',11.88,C,K,'lente',{rot:1,big:6,keep:6}]]],
  [12.72,'D',[['MO',12.74,R,W,'barre'],['AL',13.02,K,W,'barre'],['TOP',13.2,W,R,'barre',{big:3}]]],
  [13.54,'L',[['FARE',13.56,K,W,'eq'],['MUSICA',13.68,R,W,'eq',{big:2}]]],
  [14.12,'U',[['E PURE',14.15,W,K],['ECO-',14.38,G,K,'cresce',{keep:1}],['FRIENDLY',14.7,K,G,'cresce',{big:1.8}]]],
@@ -70,7 +70,7 @@ const F=[
  [17.42,'D',[['NON',17.43,R,W,'',{keep:1}],['RISPONDO',17.56,K,W,'chiude',{big:1.4}]]],
  [17.9,'U',[['ALLE',17.92,W,K],['DOMANDE',18.08,C,K,'onda',{big:2.4}]]],
  [18.56,'L',[['ACCETTO',18.57,K,W],['SOLO',18.83,R,W,'solo',{big:3.2}]]],
- [19.12,'V',[['COMPLIMENTI',19.13,W,K,'applauso',{rot:1,cols:[0,0,19.4]}]]],
+ [19.12,'V',[['COMPLIMENTI',19.13,W,K,'applauso',{rot:1}]]],
  [19.66,'D',[['22',19.68,K,W,'eq',{keep:1.1}],['SIMBA',19.82,C,K,'lente',{big:1.3}]]],
  [DUR-.14,'U',[['LASCIO',DUR-.14,R,W,'cade']]],
 ].map(([t,d,r])=>({t,d,r:r.map(([s,t,bg,ink,fx,o])=>({s,t,bg,ink,fx:(fx||'').split('+').filter(Boolean).map(k=>FX[k]),big:1.6,keep:.6,ord:0,...o}))}));
@@ -80,23 +80,31 @@ const LC={},word=s=>LC[s]||(LC[s]=(()=>{const L=[];let sp=0;for(const ch of s){i
   L.push({w:b-a,sp,ac:/[ÀÈÉÌÒÙ]/.test(ch),c:GL[ch].c.map(k=>{const o=[];k.forEach((p,i)=>{const q=k[(i+1)%k.length],n=max(1,Math.ceil(hypot(q[0]-p[0],q[1]-p[1])/.07));for(let h=0;h<n;h++)o.push([(p[0]+(q[0]-p[0])*h/n-a)/(b-a),1+p[1]+(q[1]-p[1])*h/n])});return o})});sp=0}return L})());
 // l'altezza si allunga nei montanti, non nelle traverse: le lettere restano leggibili anche altissime
 const vmap=(h,sx)=>{const a=min(h,sx*1.35),b=(h-.6*a)/.4;return v=>v<=0?v*a:v<.2?v*a:v<.4?.2*a+(v-.2)*b:v<.6?.2*(a+b)+(v-.4)*a:v<.8?.4*a+.2*b+(v-.6)*b:.4*(a+b)+(v-.8)*a};
+const MAXS=1.12,hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),tone=(a,b,u)=>{const p=hx(a),q=hx(b);return`rgb(${p.map((v,i)=>Math.round(mix(v,q[i],u)))})`};
 function cell(r,x,y,w,h,t,post){
   if(w<1||h<1)return;const quad=(X,Y,Q,H,col)=>{c.fillStyle=col;c.beginPath();[[X,Y],[X+Q,Y],[X+Q,Y+H],[X,Y+H]].forEach((p,i)=>{const q=post(...p);i?c.lineTo(...q):c.moveTo(...q)});c.closePath();c.fill()};
   quad(x-.7,y-.7,w+1.4,h+1.4,r.sotto&&r.fx[0].zip?r.sotto:r.bg);
   const L=word(r.s),n=L.length,q=t-r.t,A0=r.rot?h:w,B0=r.rot?w:h,pa=min(34,A0*.05),pb=min(38,B0*.07),A=A0-2*pa,B=B0-2*pb,f=r.fx,lw=f.find(z=>z.lw),lh=f.find(z=>z.lh),zip=f.some(z=>z.zip),pelo=f.some(z=>z.pelo);
   if(A<4||B<3)return;
-  let tot=0;const ws=L.map((l,j)=>{const g=lw?lw.lw(j,n,t,q):1,sp=j?l.sp+(pelo?.2:.045):0,v={g:l.w*g,sp};tot+=v.g+sp;return v});const sx=A/tot,ac=L.some(l=>l.ac)?.27:0;
+  // le lettere restano nelle loro proporzioni; lo spazio che avanza lo riempie la stessa parola, tono su tono
+  let n0=0,tot=0;const ws=L.map((l,j)=>{const g=lw?lw.lw(j,n,t,q):1,sp=j?l.sp+(pelo?.16:.045):0,v={g:l.w*g,sp};n0+=l.w+sp;tot+=v.g+sp;return v});
+  const ac=L.some(l=>l.ac)?.27:0,LH=min(B,A/n0*(1+ac)*MAXS),AA=min(A,LH/(1+ac)*n0*1.12),sx=AA/tot,gb=LH*.1,ga=LH*.28,pos=f.find(z=>z.pos),b0=(B-LH)*(pos?pos.pos(q):.5),a0=(A-AA)/2,eco=!f.some(z=>z.noeco);
   const map=(a,b)=>r.rot?post(x+w-pb-b,y+pa+a):post(x+pa+a,y+pb+b);
-  const pass=side=>{c.beginPath();let X=0;L.forEach((l,j)=>{X+=ws[j].sp*sx;const lW=ws[j].g*sx,H=B*(lh?lh.lh(j,n,t,q):1),aa=min(H/(1+ac),lW/l.w*1.35),top=ac*aa,vm=vmap(H-top,lW/l.w);
-      for(const k of l.c){const P=k.map(([px,v])=>{let a=X+px*lW,b=B-H+top+vm(v);const p={j,u:a/A,v:b/B};for(const z of f)if(z.w)[a,b]=z.w(a,b,A,B,p,t,q);
-          if(side){const o=B*.25*cl((I(q,.2,.36)*1.95-p.u)*1.1)*(1-.06*beat(t));b=side<0?min(b,B/2)-o:max(b,B/2)+o}
+  const line=(da,db,side)=>{c.beginPath();let X=0;L.forEach((l,j)=>{X+=ws[j].sp*sx;const lW=ws[j].g*sx,H=LH*(lh?lh.lh(j,n,t,q):1),aa=min(H/(1+ac),lW/l.w*1.35),top=ac*aa,vm=vmap(H-top,lW/l.w);
+      for(const k of l.c){const P=k.map(([px,v])=>{let a=X+px*lW,b=LH-H+top+vm(v);const p={j,u:a/AA,v:b/LH};for(const z of f)if(z.w)[a,b]=z.w(a,b,AA,LH,p,t,q);a+=da;b+=db;
+          if(side){const o=apri(a/A);b=side<0?min(b,B/2)-o:max(b,B/2)+o}
           return map(a,b)});
-        const Q=pelo?fur(P,min(1,h/300),t,j):P;Q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath()}X+=lW});c.fill()};
+        const Q=pelo?fur(P,min(1,LH/300),t,j):P;Q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath()}X+=lW});c.fill()};
+  const apri=u=>B*.2*cl((I(q,.2,.36)*1.95-u)*1.1)*(1-.06*beat(t));
+  const ph=(t-BEATS[bn(t)])*9,pass=side=>{if(eco){const ni=Math.ceil(B/(LH+gb))+1,mi=AA<A-2?Math.ceil(A/(AA+ga)/2)+1:0;
+      for(let i=-ni;i<=ni;i++){const db=b0+i*(LH+gb);if(db>B+pb+LH*.6||db<-LH*1.6-pb)continue;for(let m=-mi;m<=mi;m++){if(!i&&!m)continue;c.fillStyle=tone(r.bg,r.ink,.15+.2*exp(-((ph-abs(i)-abs(m))**2)*1.2));line(a0+m*(AA+ga),db,side)}}}
+    c.fillStyle=r.ink;line(a0,b0,side)};
+  c.save();c.beginPath();[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].forEach((p,i)=>{const s=post(...p);i?c.lineTo(...s):c.moveTo(...s)});c.closePath();c.clip();
   if(zip){ // la giacca: due metà che si aprono sulla fodera, coi denti della cerniera
-    for(const side of[-1,1]){c.fillStyle=r.bg;c.beginPath();const E=[];for(let i=0;i<=96;i++){const u=i/96,o=B*.25*cl((I(q,.2,.36)*1.95-u)*1.1)*(1-.06*beat(t));E.push([u*A0-pa,B/2+side*(o-(i%2?0:11)*cl(o/20))])}
-      E.push([A0-pa,side<0?-pb:B0-pb],[-pa,side<0?-pb:B0-pb]);E.forEach((p,i)=>{const s=map(...p);i?c.lineTo(...s):c.moveTo(...s)});c.closePath();c.fill();c.fillStyle=r.ink;pass(side)}
-    return}
-  c.fillStyle=r.ink;pass(0);
+    for(const side of[-1,1]){c.fillStyle=r.bg;c.beginPath();const E=[];for(let i=0;i<=96;i++){const u=i/96,o=apri((u*A0-pa)/A);E.push([u*A0-pa,B/2+side*(o-(i%2?0:11)*cl(o/20))])}
+      E.push([A0-pa,side<0?-pb:B0-pb],[-pa,side<0?-pb:B0-pb]);E.forEach((p,i)=>{const s=map(...p);i?c.lineTo(...s):c.moveTo(...s)});c.closePath();c.fill();pass(side)}
+    c.restore();return}
+  pass(0);c.restore();
   if(f.some(z=>z.fes)){const s=mix(.1,.99,O(q,.03,.2))*(1-.88*I(t,16.12,.16))-.1*beat(t),g=h*(1-s)/2;quad(x-.7,y-.7,w+1.4,g,r.sotto);quad(x-.7,y+h-g,w+1.4,g+.7,r.sotto)}
 }
 // pelo: ogni contorno diventa una frangia che si muove
@@ -104,9 +112,7 @@ function fur(P,k,t,j){const o=[],st=8;let acc=0,i0=0;for(let i=0;i<P.length;i++)
     for(let h=0;h<n;h++){const X=p[0]+(q[0]-p[0])*h/n,Y=p[1]+(q[1]-p[1])*h/n;o.push([X,Y]);const e=(8+13*rnd(i0,j))*k,u=(h+.5)/n,sw=.7*sin(t*9+Y*.012+X*.01);o.push([p[0]+(q[0]-p[0])*u+nx*e+sw*e*.6,p[1]+(q[1]-p[1])*u+ny*e+.5*e]);i0++}}return o}
 
 function group(g,x,y,w,h,t,post){const on=g.r.filter((r,i)=>!i||t>r.t-.09),ws=on.map((r,i)=>{const u=O(t,r.t-.09,.2),nx=on[i+1];let v=nx?mix(r.big,r.keep,O(t,nx.t-.09,.2)):r.big*(1+.1*beat(t));return(i?u:1)*v});
-  const tot=ws.reduce((a,b)=>a+b,0);let Y=y;on.map((r,i)=>[r,ws[i],r.ord,i]).sort((a,b)=>a[2]-b[2]||a[3]-b[3]).forEach(([r,v])=>{const H=h*v/tot;r.cols?cols(r,x,Y,w,H,t,post):cell(r,x,Y,w,H,t,post);Y+=H})}
-// parole lunghe in piedi: si ripetono in colonne, a colori scambiati
-function cols(r,x,y,w,h,t,post){const v=r.cols.map(a=>a?O(t,a-.06,.2):1),T=v.reduce((a,b)=>a+b,0);let X=x+w;v.forEach((q,i)=>{const Q=w*q/T;X-=Q;cell(i%2?{...r,bg:r.ink,ink:r.bg}:r,X,y,Q,h,t,post)})}
+  const tot=ws.reduce((a,b)=>a+b,0);let Y=y;on.map((r,i)=>[r,ws[i],r.ord,i]).sort((a,b)=>a[2]-b[2]||a[3]-b[3]).forEach(([r,v])=>{const H=h*v/tot;cell(r,x,Y,w,H,t,post);Y+=H})}
 const D3=2100;
 function alloc(k,x,y,w,h,t,post){const g=F[k],cube=g.d==='H'||g.d==='V',u=k?(cube?I(t,g.t-.16,.34):O(t,g.t-.1,.24)):1;
   if(u>=1)return group(g,x,y,w,h,t,post);
