@@ -1,0 +1,5 @@
+// node render.cjs <inizio> <fine> <out.mkv>  (fotogrammi a 60fps, 3 sottofotogrammi ciascuno, fusi con tmix)
+const {chromium}=require('playwright'),{spawn}=require('child_process');(async()=>{const [a,b0,out]=process.argv.slice(2);const b=await chromium.launch(),p=await b.newPage({viewport:{width:1920,height:1080}});p.on('pageerror',e=>{console.log(e);process.exit(1)});await p.goto('file://'+__dirname+'/manifesti.html');
+const ff=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-c:v','mjpeg','-framerate','180','-i','-','-vf',"tmix=frames=3:weights='1 1 1',select='eq(mod(n\\,3)\\,2)',setpts=N/60/TB",'-r','60','-c:v','libx264','-preset','veryfast','-crf','8','-threads','2',out],{stdio:['pipe','inherit','inherit']});
+for(let f=+a;f<+b0;f++)for(let s=0;s<3;s++){const loopEdge=f===0?0:f/60+s/180;const u=await p.evaluate(t=>{seek(t);return document.getElementById('c').toDataURL('image/jpeg',.96)},loopEdge);if(!ff.stdin.write(Buffer.from(u.slice(23),'base64')))await new Promise(r=>ff.stdin.once('drain',r))}
+ff.stdin.end();await new Promise(r=>ff.on('close',r));await b.close()})()
