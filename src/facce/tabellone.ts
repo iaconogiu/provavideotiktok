@@ -21,10 +21,10 @@ export const SCENE: S[] = [
   {bg: BRICK, c: SAND, ax: 0, dir: -1, rows: [r(5, 0, 2, 4), r(5, 2, 3, 5, {c: INK})]},
   {bg: SAND, c: INK, ax: 1, dir: 1, rows: [r(6, 0, 3, 2), r(6, 3, 4, 4, {c: SAND, bg: INK}), r(6, 4, 5, 3), r(6, 5, 7, 3, {c: BRICK})]},
   {bg: OLIVE, c: SAND, ax: 0, dir: 1, rows: [r(7, 0, 3, 3), r(7, 3, 4, 4, {c: INK}), r(7, 4, 5, 4)]},
-  {bg: NAVY, c: SAND, ax: 0, dir: -1, rows: [r(8, 0, 3, 3), r(8, 3, 5, 4), r(8, 5, 6, 3)]},
-  {bg: MUST, c: INK, ax: 0, dir: 1, spin: 4, rows: [r(8, 6, 7, 8, {bg: MUST})]},
-  {bg: INK, c: SAND, ax: 0, dir: 1, rows: [r(9, 0, 3, 4), r(9, 3, 6, 4)]},
-  {bg: SAND, c: INK, ax: 0, dir: -1, spin: 4, rows: [r(9, 6, 7, 8, {bg: SAND})]},
+  {bg: NAVY, c: SAND, ax: 0, dir: -1, rows: [r(8, 0, 3, 3), r(8, 3, 5, 4)]},
+  {bg: MUST, c: INK, ax: 0, dir: 1, spin: 4, rows: [r(8, 5, 6, 3), r(8, 6, 7, 7, {bg: MUST})]},
+  {bg: INK, c: SAND, ax: 0, dir: 1, rows: [r(9, 0, 3, 4), r(9, 3, 5, 4)]},
+  {bg: SAND, c: INK, ax: 0, dir: -1, spin: 4, rows: [r(9, 5, 6, 3), r(9, 6, 7, 7, {bg: SAND})]},
   {bg: SAND, c: INK, ax: 1, dir: -1, rows: [r(10, 0, 3, 3), r(10, 3, 5, 4, {c: BRICK}), r(10, 5, 7, 4)]},
   {bg: SKY, c: INK, ax: 1, dir: 1, rows: [r(11, 0, 2, 3), r(11, 2, 4, 3), r(11, 4, 5, 4, {c: SAND, bg: NAVY})]},
   {bg: MUST, c: INK, ax: 0, dir: 1, rows: [r(12, 0, 2, 3), r(12, 2, 3, 4, {c: SAND}), r(12, 3, 6, 3)]},
@@ -32,16 +32,16 @@ export const SCENE: S[] = [
   {bg: INK, c: SAND, ax: 0, dir: -1, rows: [r(14, 0, 1, 3), r(14, 1, 3, 3), r(14, 3, 5, 4, {c: MUST})]},
   {bg: TEAL, c: SAND, ax: 0, dir: 1, rows: [r(15, 0, 3, 4), r(15, 3, 5, 5, {c: INK, bg: MUST})]},
   {bg: SAND, c: INK, ax: 1, dir: -1, rows: [r(16, 0, 2, 3), r(16, 2, 4, 3), r(16, 4, 6, 4, {c: SAND, bg: OLIVE})]},
-  {bg: NAVY, c: SAND, ax: 0, dir: 1, rows: [r(17, 0, 3, 4), r(17, 3, 6, 4)]},
-  {bg: MUST, c: INK, ax: 1, dir: -1, spin: 1, rows: [r(17, 6, 7, 8, {bg: MUST})]},
+  {bg: NAVY, c: SAND, ax: 0, dir: 1, rows: [r(17, 0, 3, 4), r(17, 3, 5, 4)]},
+  {bg: MUST, c: INK, ax: 1, dir: -1, spin: 1, rows: [r(17, 5, 6, 3), r(17, 6, 7, 7, {bg: MUST})]},
   {bg: SKY, c: INK, ax: 1, dir: 1, rows: [r(18, 0, 2, 3), r(18, 2, 4, 4, {c: BRICK}), r(18, 4, 6, 4)]},
   {bg: BRICK, c: SAND, ax: 0, dir: -1, rows: [r(19, 0, 2, 3), r(19, 2, 5, 3), r(19, 5, 7, 4, {c: INK, bg: SAND})]},
-  {bg: MUST, c: INK, ax: 0, dir: 1, rows: [r(20, 0, 2, 6)]},
-  {bg: BRICK, c: SAND, ax: 1, dir: 1, rows: [r(20, 2, 3, 8, {bg: BRICK})]},
+  {bg: MUST, c: INK, ax: 0, dir: 1, rows: [r(20, 0, 1, 7)]},
+  {bg: BRICK, c: SAND, ax: 1, dir: 1, rows: [r(20, 1, 2, 3), r(20, 2, 3, 7, {bg: BRICK})]},
   {bg: INK, c: SAND, ax: 0, dir: -1, rows: [r(20, 3, 5, 4), r(20, 5, 6, 5, {c: MUST})]},
   {bg: TEAL, c: SAND, ax: 1, dir: -1, rows: [r(21, 0, 1, 5), r(21, 1, 2, 5, {c: '#d3ab5c'})]},
-  {bg: SAND, c: INK, ax: 0, dir: -1, rows: [r(22, 0, 2, 5)]},
-  {bg: NAVY, c: SAND, ax: 1, dir: 1, rows: [r(22, 2, 3, 8, {bg: NAVY})]},
+  {bg: SAND, c: INK, ax: 0, dir: -1, rows: [r(22, 0, 1, 7)]},
+  {bg: NAVY, c: SAND, ax: 1, dir: 1, rows: [r(22, 1, 2, 3), r(22, 2, 3, 7, {bg: NAVY})]},
   {bg: INK, c: SAND, ax: 1, dir: 1, rows: [r(23, 0, 3, 3), r(23, 3, 5, 4), r(23, 5, 6, 4, {c: BRICK})]},
   {bg: SAND, c: INK, ax: 0, dir: 1, rows: [r(24, 0, 3, 3), r(24, 3, 4, 4, {c: BRICK}), r(24, 4, 5, 4)]},
   {bg: INK, c: SAND, ax: 0, dir: 1, spin: 3, rows: [r(0, 0, 0, 5, {ws: [['22SIMBA', 41.2]]})]},
@@ -64,7 +64,7 @@ export class Carta extends Press {
         const u = ws[n], hw = (this.ratio(u.w, st) * h) / 2 + CW * 0.6; if (q.bg || Math.abs(cx - u.x) < hw) for (let jj = j; jj < j + q.n; jj++) cell[jj * NX + c] = n; }
       if (q.bg) bars.push({j0: j, j1: j + q.n, bg: q.bg, t: w[0][1]}); j += q.n;
     });
-    return {bg: s.bg, c: s.c, ax: s.ax, dir: s.dir, t0: k ? ws[0].t - (s.spin && s.spin > 1 ? 0.19 : 0.075) : -1, ws, bars, cell};
+    return {bg: s.bg, c: s.c, ax: s.ax, dir: s.dir, t0: k ? ws[0].t - (ws[0].spin > 1 ? 0.19 : 0.075) : -1, ws, bars, cell};
   }
   paint(p: Page) { const c = this.c; c.setTransform(this.cv.width / BW, 0, 0, this.cv.height / BH, 0, 0); c.fillStyle = p.bg; c.fillRect(0, 0, BW, BH); for (const b of p.bars) { c.fillStyle = b.bg; c.fillRect(0, b.j0 * CH, BW, (b.j1 - b.j0) * CH); } for (const w of p.ws) this.word(w.w, w.x, w.y, w.h, {st: w.st, c: w.c}); }
 }
