@@ -30,6 +30,7 @@ import {RICAMO_FRAMES, Ricamo, FPS as RICAMO_FPS} from './ricamo/Ricamo';
 import {SUB_FRAMES, Sub, SUB_FPS} from './sub/Sub';
 import {MIX_FRAMES, Mix, FPS as MIX_FPS} from './mix/Mix';
 import {REEL_FRAMES, Reel, REEL_FPS, REEL_W, REEL_H} from './reel/Reel';
+import {ASFALTO, Asfalto} from './asfalto/Asfalto';
 import {MANIFESTI, Manifesti} from './manifesti/Manifesti';
 import {SIMBA_FRAMES, Simba, FPS as SIMBA_FPS} from './simba/Simba';
 
@@ -76,6 +77,7 @@ export const RemotionRoot: React.FC = () => (
       <Composition id="Scroll2" component={Scroll2} width={SCROLL2_W} height={SCROLL2_H} fps={SCROLL2_FPS} durationInFrames={SCROLL2_FRAMES} />
       <Composition id="Scroll" component={Scroll} width={SCROLL_W} height={SCROLL_H} fps={SCROLL_FPS} durationInFrames={SCROLL_FRAMES} />
       <Composition id="Reel" component={Reel} width={REEL_W} height={REEL_H} fps={REEL_FPS} durationInFrames={REEL_FRAMES} />
+      <Composition id="Asfalto" component={Asfalto} {...ASFALTO} />
       <Composition id="Manifesti" component={Manifesti} {...MANIFESTI} />
       <Composition id="Ricamo" component={Ricamo} width={1080} height={1920} fps={RICAMO_FPS} durationInFrames={RICAMO_FRAMES} />
       <Composition id="Sub" component={Sub} width={576} height={1024} fps={SUB_FPS} durationInFrames={SUB_FRAMES} />
