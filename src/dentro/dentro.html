@@ -129,7 +129,7 @@ sc({bg:R,tx:I,ac:O,p:[1400,540,150],hole:()=>el(1400,540,96),
 // 14 fratelli e satana
 sc({bg:O,tx:K,ac:R,p:[960,370,180],hole:()=>el(960,380,126,140),
  d:t=>{const g=ex(t-35.74,9),s=mix(.7,1.22,g)*(1+.025*pulse(t));x.fillStyle=K;x.save();x.translate(960,760);x.scale(mix(.7,1,g),1);x.fill(pa('M-430 60C-420 -140 -200 -170 0 -175C200 -170 420 -140 430 60Z'));x.restore();devil(960,mix(470,400,g),s,K);for(const q of[-1,1]){const X=960+q*mix(330,430,g);at(X,0,0,1,()=>{C(0,430+6*sin(t*4+q),88,q<0?N:R);x.fillStyle=q<0?N:R;x.fill(pa('M-150 800C-150 610 -90 545 0 540C90 545 150 610 150 800Z'))})}Re(0,735,W,400,O)},
- B:[{l:'PERCHÉ CON|MIO FRATELLO',b:[80,755,1760,280,.5],m:125},{l:'SATANA',b:[80,755,1760,280,.5],f:1},{l:'È COSÌ VICINO?',b:[80,755,1760,280,.5],m:190}]});
+ B:[{l:'PERCHÉ CON|MIO FRATELLO',b:[80,797,1760,255,.5],m:125},{l:'SATANA',b:[80,797,1760,255,.5],f:1},{l:'È COSÌ VICINO?',b:[80,797,1760,255,.5],m:190}]});
 // 15 collana
 sc({bg:N,tx:I,ac:O,p:[1400,560,92],hole:()=>el(1400,560,56),
  d:t=>{const q=[];for(let i=0;i<=34;i++){const a=i/34*2-1;q.push([1400+a*330,-60+440*(1-a*a)**.62])}q.forEach((v,i)=>C(v[0],v[1],17+5*((i+beat(t))%4===0?pulse(t):0),i%2?O:'#B5A788'));const X=1400,Y=560;Re(X-9,370,18,60,O);const p=new Path2D();p.rect(X-52,Y-165,104,480);p.rect(X-170,Y-52,340,104);x.fillStyle=O;x.fill(p);Ha(p,X+20,Y+70,340,480,PI,22,'#A89A7C',.55);for(const [a,b] of[[X,Y-165],[X,Y+315],[X-170,Y],[X+170,Y]])C(a,b,52,O)},
