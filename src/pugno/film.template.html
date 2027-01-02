@@ -1,0 +1,96 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><title>Pugno</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="1920" height="1080"></canvas><script>
+/* Ogni parola è un pugno: sfonda il muro e resta il buco a forma di lettere.
+   Dal buco si vede il muro dopo e ci si entra dentro. Tutto è funzione pura di t: window.seek(t). */
+const GL=/*GLYPHS*/;
+const K='#131314',W='#e8e1d3',R='#8e2722',C='#8f8b82';
+const DUR=21.0783,BT=.4133,NB=51,B0=.18,cv=document.getElementById('c'),main=cv.getContext('2d',{alpha:false});
+const mk=a=>{const q=document.createElement('canvas');q.width=1920;q.height=1080;return q.getContext('2d',{alpha:a})};
+const wl=mk(true),sd=mk(true),fin=mk(false);let c=fin;
+const {sin,cos,PI,hypot,abs,max,min,exp,floor}=Math;
+const cl=x=>x<0?0:x>1?1:x,PR=(t,a,d)=>cl((t-a)/d),mix=(a,b,u)=>a+(b-a)*u,ex=x=>x>=1?1:x<=0?0:(1-2**(-10*x))/(1-2**-10),io=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2;
+const E=(t,a,d)=>ex(PR(t,a,d)),bk=t=>floor((t-B0)/BT),H=n=>{const x=sin(n*127.1+11.7)*43758.5453;return x-floor(x)};
+const sh=(h,k)=>{const n=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));return`rgb(${n.map(v=>Math.round(min(255,v*k))).join()})`};
+const DROP=[6.77,8.84,10.91,13.39,15.46,16.7,19.24];
+// ═══ lettere ═══
+const TR=.03,SP=.24,LC={},lay=s=>{if(LC[s])return LC[s];let x=0;const g=[];for(const ch of s){if(ch===' '){x+=SP;continue}g.push([ch,x]);x+=GL[ch].a+TR}let a=1e9,b=-1e9;for(const[ch,gx]of g)for(const k of GL[ch].c)for(const p of k){a=min(a,p[0]+gx);b=max(b,p[0]+gx)}return LC[s]={w:b-a,k:g.flatMap(([ch,gx])=>GL[ch].c.map(k=>k.map(p=>[p[0]+gx-a,p[1]])))}};
+const ACC=/[ÀÈÉÌÒÙ]/,GAP=34;
+const rowsOf=(str,w=1800,h=980)=>{const Q=str.split('/').map(r=>r.split('|').map(q=>{const[s,t]=q.split('@');return{s,t:+t}})),n=Q.map(r=>r.reduce((a,o)=>a+lay(o.s).w,0)+SP*1.3*(r.length-1)),ac=Q.map(r=>r.some(o=>ACC.test(o.s))?1.24:1),HH=h-GAP*(Q.length-1),cap=(str.startsWith('22')?3.4:1.7)*min(...n.map(v=>w/v));
+  let lo=20,hi=min(980,cap);for(let q=0;q<40;q++){const m=(lo+hi)/2;n.reduce((a,v,i)=>a+min(m,w/v*1.06)*ac[i],0)>HH?hi=m:lo=m}
+  const sy=n.map(v=>min(lo,w/v*1.06)),tot=sy.reduce((a,v,i)=>a+v*ac[i],0)+GAP*(Q.length-1);let y=-tot/2;const o=[];Q.forEach((r,i)=>{y+=sy[i]*ac[i];const sx=min(w/n[i],sy[i]*1.12);let x=-n[i]*sx/2;for(const q of r){const l=lay(q.s),ks=l.k.map(k=>k.map(p=>[x+p[0]*sx,y+p[1]*sy[i]]));const P=new Path2D();for(const k of ks){k.forEach((p,j)=>j?P.lineTo(p[0],p[1]):P.moveTo(p[0],p[1]));P.closePath()}o.push({...q,ks,P,cx:x+l.w*sx/2,cy:y-sy[i]/2});x+=l.w*sx+SP*1.3*sx}y+=GAP});return o};
+// punto più "largo" dentro una lettera: da lì passa la camera
+const gate=Q=>{const o=Q[Q.length-1],pts=o.ks.flat();let b=[0,0,0],x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of pts){x0=min(x0,p[0]);x1=max(x1,p[0]);y0=min(y0,p[1]);y1=max(y1,p[1])}
+  const seg=[];for(const k of o.ks)k.forEach((p,i)=>{const q=k[(i+1)%k.length],n=Math.ceil(hypot(q[0]-p[0],q[1]-p[1])/14);for(let j=0;j<n;j++)seg.push([mix(p[0],q[0],j/n),mix(p[1],q[1],j/n)])});
+  for(let x=x0;x<x1;x+=11)for(let y=y0;y<y1;y+=11){if(!main.isPointInPath(o.P,x,y))continue;let d=1e9;for(const s of seg){const e=(s[0]-x)**2+(s[1]-y)**2;if(e<d)d=e;if(d<b[2])break}d-=(x*x+y*y)*.0004;if(d>b[2])b=[x,y,d]}return[b[0],b[1],Math.sqrt(b[2])]};
+// ═══ lastre: il muro è già diviso in celle; le crepe seguono i loro bordi ═══
+const clip=(P,nx,ny,d)=>{const o=[];P.forEach((p,i)=>{const q=P[(i+1)%P.length],a=p[0]*nx+p[1]*ny-d,b=q[0]*nx+q[1]*ny-d;if(a<=0)o.push(p);if(a*b<0){const k=a/(a-b);o.push([mix(p[0],q[0],k),mix(p[1],q[1],k)])}});return o};
+const cells=(n,ix,iy)=>{const S=[];for(let i=0;i<22;i++){const a=H(n*31+i*2.3)*2*PI,r=90+1150*H(n*17+i*5.1)**.8;S.push([max(-1000,min(1000,ix+cos(a)*r)),max(-570,min(570,iy+sin(a)*r*.7))])}
+  return S.map((s,i)=>{let P=[[-1120,-700],[1120,-700],[1120,700],[-1120,700]];S.forEach((q,j)=>{if(j===i||!P.length)return;const nx=q[0]-s[0],ny=q[1]-s[1];P=clip(P,nx,ny,(q[0]**2+q[1]**2-s[0]**2-s[1]**2)/2)});let mx=0,my=0;for(const p of P){mx+=p[0]/P.length;my+=p[1]/P.length}return{P,mx,my}}).filter(s=>s.P.length>2)};
+// ═══ frasi: [parole, come cade il muro]: z = ci si entra dentro, s = esplode, c = sipario, f = crolla ═══
+const D=[
+ ['CALERÀ@-.05/IL SIPARIO@.62','z'],
+ ['A MOLTE DI@.98/QUESTE@1.44/CARRIERE@1.68','s'],
+ ['PERCHÉ@2.1/IL PUBBLICO@2.34','z'],
+ ["È UN PO'@2.76/STANCO@3.04/DELLE@3.24/CHIACCHIERE@3.44",'f'],
+ ['ORA@4.3/IL PUBBLICO@4.46','z'],
+ ["È UN PO'@4.86/STANCO@5.12/DELLE@5.36/CHIACCHIERE@5.56",'f'],
+ ['APRI@6.34/IL SIPARIO@6.6','c'],
+ ["C'È PROME@7.14/E SIMBA@7.54",'s'],
+ ['PORTA@8.02/I FRATELLI@8.24','z'],
+ ['PIÙ@8.66|QUALCHE@8.84/BIMBA@9.14','s'],
+ ['È NEL@9.56/LOCALE@9.78','z'],
+ ['22@10.14/E APPARTENGO@10.5','s'],
+ ['SE CONTI@11.22/IL BERE@11.56','z'],
+ ['SONO@11.78/X MILA@12.04/EURO@12.62','f'],
+ ['GUARDANO@13/STORTO@13.38','s'],
+ ["UN PO' COME@13.72/IBRA@14.2",'z'],
+ ['ANDRE@14.7/NON DEVI@14.86/DIRE@15.22|LA CIFRA@15.48','s'],
+ ['PROME@16.2/GLIELA LASCIO@16.38','s'],
+ ['FANNO@16.94/UNA STIMA@17.12','z'],
+ ['SARÀ CHE@17.74/NON HO PIÙ@18.1','f'],
+ ['SOLO@18.5/COLLANINE@18.76','s'],
+ ['22@19.24/SIMBA@19.605','z'],
+];
+const CY=[K,W,R,W,K,C],F=D.map(([s,cut],i)=>{const Q=rowsOf(s);return{i,cut,Q,t:i?Q[0].t:0,bg:CY[i%6]}}),N=F.length;
+F.forEach((s,i)=>{const l=s.Q[s.Q.length-1],nx=i<N-1?F[i+1].t:DUR-.05;s.to=CY[(i+1)%N%6];s.ld=max(.1,min(s.cut==='z'?.3:.26,nx-l.t-.17));s.out=nx-s.ld-.03;s.du=s.ld+(i===N-1?.08:.05);s.g=gate(s.Q);s.cell=cells(i+1,l.cx,l.cy)});
+// un muro con i suoi buchi, disegnato con la trasformazione M=[s, x, y, rot]
+const clipAll=(Q,f)=>{for(const o of Q)c.fill(o.P,f)};
+function wall(s,t,o,M=[1,0,0,0]){const[sc,tx,ty,ro]=M,X=p=>{const a=p[0]*sc,b=p[1]*sc;return[a*cos(ro)-b*sin(ro)+tx,a*sin(ro)+b*cos(ro)+ty]},hit=s.Q.filter(q=>t>=q.t-.085),DD=.036;
+  // dentro i buchi: il tappo sparato via e lo spessore del muro
+  c=sd;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,1920,1080);for(const q of hit){const u=PR(t,q.t-.085,.3);c.save();c.setTransform(1,0,0,1,960,540);c.transform(sc*cos(ro),sc*sin(ro),-sc*sin(ro),sc*cos(ro),tx,ty);c.clip(q.P);
+    if(u<1){const z=1/(1+9*ex(u)*1.0),k=(H(q.t*3)-.5)*.9*u;c.save();c.translate(q.cx*mix(1,.6,u),q.cy*mix(1,.6,u)+340*u*u);c.rotate(k);c.scale(z,z);c.translate(-q.cx,-q.cy);c.fillStyle=sh(s.bg,s.bg===K?2.2:.62);c.fill(q.P);c.restore()}
+    c.setTransform(1,0,0,1,960,540);const B=[new Path2D(),new Path2D(),new Path2D()];const dd=DD*ex(cl(u*2.5));
+    for(const k of q.ks){const A=k.map(X);for(let i=0;i<A.length;i++){const a=A[i],b=A[(i+1)%A.length],g=abs(b[0]-a[0])<abs(b[1]-a[1])?1:(a[1]+b[1]>0?2:0),P=B[g];const a2=[a[0]*(1-dd),a[1]*(1-dd)],b2=[b[0]*(1-dd),b[1]*(1-dd)];P.moveTo(a[0],a[1]);P.lineTo(b[0],b[1]);P.lineTo(b2[0],b2[1]);P.lineTo(a2[0],a2[1]);P.closePath()}}
+    const L=s.bg===K?[1.9,3.2,2.5]:[.42,.62,.75];B.forEach((P,i)=>{c.fillStyle=c.strokeStyle=sh(s.bg,L[i]);c.lineWidth=1;c.fill(P,'nonzero');c.stroke(P)});c.restore()}
+  // la faccia del muro
+  c=wl;c.globalCompositeOperation='source-over';c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,1920,1080);c.fillStyle=s.bg;c.fillRect(0,0,1920,1080);c.setTransform(1,0,0,1,960,540);c.transform(sc*cos(ro),sc*sin(ro),-sc*sin(ro),sc*cos(ro),tx,ty);
+  // crepe: crescono dal punto colpito
+  if(hit.length){const l=s.Q[s.Q.length-1],r=hit.reduce((a,q)=>a+(q===l?620:230)*E(t,q.t-.06,.2),0);c.strokeStyle=sh(s.bg,s.bg===K?3:.5);c.lineWidth=3.5;c.lineJoin='bevel';c.beginPath();for(const e of s.cell)e.P.forEach((p,i)=>{const q=e.P[(i+1)%e.P.length],n=5;let pen=false;for(let j=0;j<=n;j++){const k=j/n,w=j&&j<n?(H(p[0]*.37+q[0]*.37+min(j,n-j)*3.1)-.5)*16:0,x=mix(p[0],q[0],k)+w,y=mix(p[1],q[1],k)-w;if(hypot(x-l.cx,y-l.cy)<r){pen?c.lineTo(x,y):c.moveTo(x,y);pen=true}else pen=false}});c.stroke()}
+  c.globalCompositeOperation='destination-out';c.fillStyle='#000';for(const q of hit)c.fill(q.P);
+  c.globalCompositeOperation='destination-over';c.setTransform(1,0,0,1,0,0);c.drawImage(sd.canvas,0,0);c.globalCompositeOperation='source-over'}
+// contraccolpo: il muro incassa il colpo e torna su; storto si inclina
+const pose=(s,t)=>{let k=1+.028*PR(t,s.t-.2,1.3);const q=t-B0-bk(t)*BT;k-=.014*exp(-q*9);for(const o of s.Q){const d=t-o.t+.06;if(d>0&&d<.6)k-=.075*min(1,d/.025)*exp(-d*13)}for(const x of[...DROP,20.02,20.43]){const d=t-x+.03;if(d>0&&d<.8)k-=.05*min(1,d/.03)*exp(-d*7)}
+  let r=(s.i&1?1:-1)*.006*PR(t,s.t,1);for(const o of s.Q){const d=t-o.t+.06;if(d>0&&d<.6)r+=(H(o.t*9)-.5)*.035*min(1,d/.025)*exp(-d*11)}if(s.i===14)r+=-.15*E(t,13.3,.13);return[k*(s.i===14?1-.13*E(t,13.3,.13):1),0,0,r]};
+const blit=()=>{c=fin;c.setTransform(1,0,0,1,0,0);c.drawImage(wl.canvas,0,0)};
+function draw(t){let k=0;for(let j=0;j<N;j++)if(t>=F[j].out+F[j].du)k=j+1;
+  const loop=k===N;if(loop){k=0;t-=DUR}const s=F[k],n=F[(k+1)%N],tn=k===N-1?t-DUR:t,u=PR(t,s.out,s.du);
+  c=fin;c.setTransform(1,0,0,1,0,0);c.fillStyle=n.to;c.fillRect(0,0,1920,1080);
+  // il muro dopo, già in piedi dietro
+  if(u>0){wall(n,tn,fin,pose(n,tn));blit()}else{c.fillStyle=s.to;c.fillRect(0,0,1920,1080)}
+  let M=pose(s,t);
+  if(u<=0||s.cut==='z'){if(u>0){const e=u**1.7,G=s.g,z=exp(Math.log(1250/max(18,G[2]))*e),w=io(min(1,u*1.25)),q=M[3]*(1-w);M=[M[0]*z,0,0,q];const a=G[0]*M[0],b=G[1]*M[0],px=a*cos(q)-b*sin(q),py=a*sin(q)+b*cos(q);M[1]=-px+G[0]*(1-w);M[2]=-py+G[1]*(1-w)}
+    if(u<1){wall(s,t,fin,M);blit()}}
+  else if(u<1){wall(s,t,wl2,M);c=fin;const img=wl.canvas,side=sh(s.bg,s.bg===K?2.1:.45);
+    const part=(P,mx,my,dx,dy,z,r,fl=1,th=1)=>{const tf=(ox,oy)=>{c.setTransform(1,0,0,1,960+dx+ox,540+dy+oy);c.translate(mx,my);c.rotate(r);c.scale(z*fl,z);c.translate(-mx,-my)},pl=()=>{c.beginPath();P.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath()};
+      c.save();tf(0,0);pl();c.clip();if(th){c.globalCompositeOperation='source-over'}c.drawImage(img,-960,-540);c.restore();c.save();tf(0,0);pl();c.strokeStyle=side;c.lineWidth=12*th/z**.5;c.lineJoin='bevel';c.stroke();c.restore()};
+    if(s.cut==='s'){const l=s.Q[s.Q.length-1],A=s.cell.map((e,i)=>({e,i,d:hypot(e.mx-l.cx,e.my-l.cy)})).sort((a,b)=>b.d-a.d);for(const{e,i,d}of A){const q=PR(u,min(.25,d/4200),.75),g=q**1.35,a=Math.atan2(e.my-l.cy,e.mx-l.cx)+(H(i+k)-.5)*.5;if(q>=1)continue;part(e.P,e.mx,e.my,cos(a)*1900*g,sin(a)*1300*g,1+2.4*g*(.4+H(i*3+k)),(H(i*7+k)-.5)*3*g,cos(g*(1.2+H(i+5))),min(1,q*8))}}
+    else if(s.cut==='c'){const g=io(u),x=1120*g;for(const e of[-1,1]){const P=[[0,-700]];for(let j=1;j<14;j++)P.push([(j%2?34:-28)*(1-.2*H(j)),-700+j*100]);P.push([0,700],[e*1300,700],[e*1300,-700]);part(P,0,0,e*x,0,1+.12*g,e*.05*g,1,min(1,u*8))}}
+    else{const g=u*u;s.cell.forEach((e,i)=>{const q=cl(u*1.35-.35*(e.my+700)/-1400-.35);const h=q*q;part(e.P,e.mx,e.my,(H(i+k)-.5)*260*h,1900*h,1+.25*h,(H(i*5+k)-.5)*1.5*h,1,min(1,u*8))})}}
+  c=fin;c.setTransform(1,0,0,1,0,0);for(const x of DROP){const q=(loop?t+DUR:t)-x+.02;if(q>0&&q<.45){c.globalAlpha=.34*exp(-q*11);c.fillStyle=W;c.fillRect(0,0,1920,1080);c.globalAlpha=1}}}
+const wl2=fin;window.DUR=DUR;
+/* seek(t, sh, n): n campioni dentro l'otturatore sh → la scia segue velocità e direzione vere */
+window.seek=(t,sh=0,n=1)=>{main.setTransform(1,0,0,1,0,0);for(let i=0;i<n;i++){draw(((t+sh*i/n)%DUR+DUR)%DUR);main.globalAlpha=1/(i+1);main.drawImage(fin.canvas,0,0)}main.globalAlpha=1};
+if(!location.hash.includes('render')){const a=new Audio('audio.m4a');addEventListener('click',()=>{a.currentTime=0;a.loop=true;a.play()});
+  const f=()=>{seek(a.currentTime);requestAnimationFrame(f)};f()}else seek(0);
+</script></html>
