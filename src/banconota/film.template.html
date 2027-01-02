@@ -1,0 +1,81 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><title>Banconota</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="1920" height="1080"></canvas><script>
+/* Una banconota: tutto è inciso con le stesse righe. Una parola è il punto in cui le righe si gonfiano d'inchiostro;
+   quando si gonfiano tutte, il foglio passa da "voi" (carta) a "noi" (inchiostro). Funzione pura di t: window.seek(t). */
+const GL=/*GLYPHS*/;
+const W='#e6dfce',K='#1b212d',R='#c2543c';
+const DUR=52.3392,BT=.5452,B0=.3,cv=document.getElementById('c'),main=cv.getContext('2d',{alpha:false});
+const bc=document.createElement('canvas');bc.width=1920;bc.height=1080;const c=bc.getContext('2d',{alpha:false});
+const {sin,cos,PI,abs,max,min,exp,floor}=Math;
+const cl=x=>x<0?0:x>1?1:x,PR=(t,a,d)=>cl((t-a)/d),mix=(a,b,u)=>a+(b-a)*u,ex=x=>x>=1?1:x<=0?0:(1-2**(-10*x))/(1-2**-10),io=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2;
+const E=(t,a,d)=>ex(PR(t,a,d)),I=(t,a,d)=>io(PR(t,a,d));
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mc=(a,b,k)=>{const x=hx(a),y=hx(b);return`rgb(${x.map((v,i)=>Math.round(v+(y[i]-v)*k)).join()})`};
+// ═══ lettere ═══
+const TR=.0,SP=.34,LC={},lay=s=>{if(LC[s])return LC[s];let x=0;const g=[];for(const ch of s){if(ch===' '){x+=SP;continue}g.push([ch,x]);x+=GL[ch].a+TR}let a=1e9,b=-1e9;for(const[ch,gx]of g)for(const k of GL[ch].c)for(const p of k){a=min(a,p[0]+gx);b=max(b,p[0]+gx)}return LC[s]={w:b-a,g:g.flatMap(([ch,gx])=>GL[ch].c.map(k=>{const o=[];k.forEach((p,i)=>{const q=k[(i+1)%k.length],n=max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/.3));for(let j=0;j<n;j++)o.push([p[0]+(q[0]-p[0])*j/n+gx-a,p[1]+(q[1]-p[1])*j/n])});return o}))}};
+const ACC=/[ÀÈÉÌÒÙ]/;
+const rowsOf=(str,w,h,mx=430)=>{const GAP=46,Q=str.split('/').map(r=>r.split('|').map(q=>{const[s,t]=q.split('@');return{s,t:+t}})),n=Q.map(r=>r.reduce((a,o)=>a+lay(o.s).w,0)+SP*(r.length-1)),ac=Q.map(r=>r.some(o=>ACC.test(o.s))?1.25:1),HH=h-GAP*(Q.length-1),cap=1.75*min(...n.map(v=>w/v));
+  let lo=20,hi=min(mx,cap);for(let q=0;q<40;q++){const m=(lo+hi)/2;n.reduce((a,v,i)=>a+min(m,w/v)*ac[i],0)>HH?hi=m:lo=m}
+  const sy=n.map(v=>min(lo,w/v)),tot=sy.reduce((a,v,i)=>a+v*ac[i],0)+GAP*(Q.length-1);let y=-tot/2;const o=[];Q.forEach((r,i)=>{y+=sy[i]*ac[i];let x=-n[i]*sy[i]/2;for(const q of r){const ww=lay(q.s).w*sy[i];o.push({...q,x,y,h:sy[i],w:ww});x+=ww+SP*sy[i]}y+=GAP});return o};
+// ═══ frasi: [foglio 0=carta/voi 1=inchiostro/noi, righe, parole] — righe: numero = angolo, [x,y,petali,ampiezza] = rosone ═══
+const D=[[0,0,'A VOI@.14|RICCHI@.28/PIACE@.5|QUELLA@.72/SCARPA@.97|NUOVA@1.32'],[0,.3,'PER@2.1|SPORCARLA@2.3/COME@2.76|QUELLA@2.98/DELLA@3.2|DECATHLON@3.48'],
+ [1,-.35,'QUI@4.22|LA@4.48|NIKE@4.6/LA SI@4.8|TRATTA@5.08/COME@5.28|UNA@5.52|DONNA@5.74'],[1,.5,'LE@6.48|DIFENDIAMO@6.63/CONTRO@7.04|OGNI@7.25/TIPO@7.46|DI@7.64|SFREGIO@7.85'],
+ [0,0,'A VOI@8.86|RICCHI@9.01/ESSERE@9.27|RICCHI@9.5/NON@9.75|IMPORTA@9.93'],[1,[0,0,0,0],'A NOI@10.95|CAZZO@11.18/IL SOLDO@11.45/È@11.74|L\'UNICO@11.84/RIMEDIO@12.13'],
+ [0,.2,'A VOI@13.2|RICCHI@13.35/CHE@13.6|AVETE@13.78/QUELL\'AUTO@14.02|NUOVA@14.41'],[1,-.25,'IO@15.28|AI MIEI@15.38/POVERI@15.58|CON UN@15.9/FINANZIAMENTO@16.22'],[1,.9,'ME LO@17.12|RIPETEVO@17.42/MENTRE@17.94/LO@18.18|RUBAVO@18.4'],
+ [0,-.15,'FARE@19.3|COSE@19.5/AI RICCHI@19.76/NON È@20.12|CRIMINALE@20.38'],[1,PI/2,'C\'È UN@21.22/MOTIVO@21.48'],[0,0,'QUINDI@21.95|SE C\'È@22.2/UNA@22.38|DIFFERENZA@22.54/SOCIALE@22.98'],
+ [0,.35,'ALLORA@23.45|CHE@23.62/MOSTRINO@23.78/IL BENE@24.16'],[1,-.35,'NOI@24.5|FAREMO@24.63/IL MALE@25'],
+ [0,0,'NELLE@25.72|FAMIGLIE@25.94/A POSTO@26.35'],[0,[0,0,24,.07],'NON SERVE@26.66/DIO@27.05/NELLE@27.22|CASE@27.42'],[0,-.3,'PER QUESTO@28.25/HANNO@28.6|LA@28.8/PAZIENZA@28.99/DI@29.34|PREGARE@29.53'],
+ [1,.25,'A CHI@30.3|PASSA@30.48/IL FREDDO@30.7/IL CALDO@31.1/DI UN\'ESTATE@31.36'],[1,-.5,'HA@32.32|FATTO@32.48/QUALCOSA@32.73/ANCHE@33.07|PER LORO@33.25/MADRE@33.67'],[1,[0,0,8,.16],'IL GIORNO@34.25/DI NATALE@34.56'],
+ [0,0,'NON@36.68|SIAMO@36.93/VOI@37.3'],[1,PI/2,'NON@37.85|SIAMO@38/VOI@38.4'],[0,[0,160,0,0],'NON@38.88|SIAMO@39.09/VOI@39.49'],[1,[0,120,12,.06],'NOI@41.08|SIAMO@41.33/NOI@41.7'],
+ [1,.2,'SOLDI@42.35|CHIUSI@42.71/NEI@43.05|SOGNI@43.27'],[1,-.2,'CUORI@44.44|SOTTO@44.77/DUE@45.14|GIUBBOTTI@45.44'],[1,.6,'NOI@46.3|CHE@46.48/NON@46.72|SIAMO@46.86/VOI@47.1'],[0,[0,160,0,0],'NON@47.74|SIAMO@47.91/VOI@48.28'],
+ [1,[0,-130,16,.09],'22@50.13/SIMBA@50.4']];
+const EM=new Set(['RICCHI','SPORCARLA','DONNA','SFREGIO','IL SOLDO','RIMEDIO','NUOVA','FINANZIAMENTO','RUBAVO','CRIMINALE','MOTIVO','DIFFERENZA','IL BENE','IL MALE','A POSTO','DIO','PREGARE','IL CALDO','MADRE','DI NATALE','VOI','SOGNI','GIUBBOTTI','22']);
+const FR=D.map(([g,f,s],i)=>{const Q=rowsOf(s,s.startsWith('22')?1240:/VOI@(39|48)/.test(s)?1400:1530,s.startsWith('22')?800:840,s.startsWith('22')?400:480);return{g,f,Q,t:Q[0].t,last:Q[Q.length-1].t,i}}),NF=FR.length;
+FR.forEach((f,i)=>{if(!i){f.dep=0;f.arr=.3;return}const p=FR[i-1];f.arr=f.t-.01;f.dep=min(max(p.last+.24,f.arr-.5),f.arr-.2)});
+// ═══ righe ═══
+const RK=.9,PT=17.5,NL=250,NS=72;
+const beatPos=t=>{const b=(t-B0)/BT,n=floor(b);return n+1-exp(-(b-n)*5)*(1-(b-n))};
+// famiglia di righe: punto j della riga k
+const lineP=(f,k,j,fl,rho)=>{if(typeof f==='number'){const o=(k-NL/2+fl)*PT,s=(j/NS-.5)*2900,w=o+PT*.55*sin(s*.006+k*PI*.5);return[s*cos(f)-w*sin(f),s*sin(f)+w*cos(f)]}
+  // ogni riga dritta diventa mezzo cerchio: sopra il centro l'arco di sopra, sotto quello di sotto
+  const up=k<NL/2,m=up?NL/2-1-k:k-NL/2,r=(m+fl+.15)*PT*RK,h=j/NS*PI,p=(up?PI+h:PI-h)+rho,q=r*(1+f[3]*cos(f[2]*(p+PI/2))*min(1,r/160));return[f[0]+q*cos(p),f[1]+q*sin(p)]};
+// ═══ il foglio si muove tutto insieme: righe e lettere passano dalla stessa mappa ═══
+const SF=FR[3].Q[6];let M;const map=(x,y)=>{if(M.cut){const d=y-SF.y-SF.h*.5-(x-SF.x-SF.w/2)*.13;const g=cl((x-SF.x+30)/24);x+=(d<0?-M.cut:M.cut)*g}
+  if(M.gap){const k=x/26;y+=M.gap*(k/Math.sqrt(1+k*k))}
+  y+=M.rp*sin(x*.0042+M.ph)+M.rp*.35*sin(x*.0091-M.ph*1.7+y*.004);
+  const X=(x*M.c-y*M.s)*M.z,Y=(x*M.s+y*M.c)*M.z,d=1+(Y*M.tx+X*M.ty)/1300;return[960+X/d,540+Y/d]};
+const FL=[[25,.16],[37.3,.16],[38.4,.16],[39.49,.16],[41.7,.18],[48.28,.18],[50.13,.14]];
+const wpath=o=>{const p=new Path2D();for(const k of lay(o.s).g){k.forEach((q,i)=>{const v=map(o.x+q[0]*o.s0,o.y+q[1]*o.s0);i?p.lineTo(v[0],v[1]):p.moveTo(v[0],v[1])});p.closePath()}return p};
+FR.forEach(f=>f.Q.forEach(o=>{o.s0=o.h}));
+function draw(t){c.setTransform(1,0,0,1,0,0);
+  let i=0;while(i<NF-1&&t>=FR[i+1].dep)i++;const f=FR[i],p=FR[(i+NF-1)%NF],sp=f.arr-f.dep,lin=PR(t,f.dep,sp),u=io(lin),b=sin(PI*(i?lin**.75:lin));
+  const bp=beatPos(t),fl=bp-floor(bp),q=(t-B0)/BT-floor((t-B0)/BT),sg=i%2?1:-1;
+  // respiro del foglio: fermo mai
+  const nx=i<NF-1?FR[i+1].dep:DUR,hold=max(0,t-f.arr),long=nx-f.arr>1.1&&f.Q[f.Q.length-1].s==='VOI',
+    zr=(g,s)=>1+(g?.1:.03)*ex(min(1,s/2.6)),pl=p.i===NF-1?DUR:f.dep,
+    z0=p.i===NF-1?1.03:zr(0,max(0,pl-p.arr)),z1=i===NF-1?mix(1,1.03,PR(t,f.arr,DUR-f.arr)):zr(long,hold);
+  const rot=(k)=>k===NF-1?0:[-.02,.022,-.012,.03,0,-.028][k%6],tl=k=>k===NF-1?0:[.1,-.12,.06,-.08][k%4];
+  const a=mix(rot(p.i),rot(i),u);
+  M={z:(mix(z0,z1,u))*(1+.2*b)+.012*exp(-q*6),c:cos(a),s:sin(a),tx:mix(tl(p.i),tl(i),u)+sg*.34*b,ty:mix(tl(p.i+1),tl(i+1),u)*(i===NF-1?1-u:1)*.7+sg*.22*b,rp:4+46*b+(long?26*E(t,f.last,1.2):0),ph:t*2*PI*40/DUR/2,cut:i===3?15*E(t,7.97,.22)*(1-u*0):0,gap:i===11?58*E(t,23.0,.24):0};
+  if(i===4)M.cut=15*(1-E(t,f.dep,.2));if(i===12)M.gap=58*(1-E(t,f.dep,.22));if(i===0)M.ty*=u;
+  const g=mix(p.g,f.g,u),dB=mix(.1,.9,g)+.05*exp(-q*6)*(g<.5?1:-1);
+  // tutte le righe in un solo tracciato
+  const rh=typeof p.f==='number'?p.f:typeof f.f==='number'?f.f:0,P=new Path2D();const pt=(k,j)=>{let A=lineP(f.f,k,j,fl,rh);if(u<1){const B=lineP(p.f,k,j,fl,rh);A=[mix(B[0],A[0],u),mix(B[1],A[1],u)]}return map(A[0],A[1])};
+  // riga di sopra + riga di sotto = un anello chiuso: dritto è fuori campo ai lati, piegato è un cerchio
+  for(let m=0;m<NL/2;m++){for(let j=0;j<=NS;j++){const v=pt(NL/2-1-m,j);j?P.lineTo(v[0],v[1]):P.moveTo(v[0],v[1])}for(let j=NS;j>=0;j--){const v=pt(NL/2+m,j);P.lineTo(v[0],v[1])}P.closePath()}
+  const kf=f=>typeof f==='number'?1:RK,lw=PT*M.z*mix(kf(p.f),kf(f.f),u);
+  c.fillStyle=W;c.fillRect(0,0,1920,1080);c.lineJoin='round';c.strokeStyle=K;
+  c.globalAlpha=1;c.lineWidth=lw*dB;c.stroke(P);if(g>.02){c.globalAlpha=cl(g)*.8;c.fillStyle=K;c.fillRect(0,0,1920,1080);c.globalAlpha=1}
+  const word=(o,w,G)=>{if(w<=.01)return;const wp=wpath(o),em=EM.has(o.s)||o.em;c.save();c.clip(wp);
+    if(!G){c.globalAlpha=w;c.fillStyle=W;c.fillRect(0,0,1920,1080);const col=em?R:K;c.fillStyle=col;c.globalAlpha=w*.8;c.fillRect(0,0,1920,1080);c.globalAlpha=1;c.strokeStyle=mc(K,em?R:K,w);c.lineWidth=lw*mix(dB,.84,w);c.stroke(P)}
+    else{c.globalAlpha=w;c.fillStyle=em?R:W;c.fillRect(0,0,1920,1080);c.globalAlpha=w*.55;c.strokeStyle=K;c.lineWidth=lw*mix(dB,.13,w);c.stroke(P)}
+    c.restore();c.globalAlpha=w;c.strokeStyle=G?(em?R:W):(em?R:K);c.lineWidth=4*M.z;c.stroke(wp);c.globalAlpha=1};
+  const out=1-PR(t,f.dep,sp*.55);if(out>0&&t<f.arr)p.Q.forEach(o=>word(o,out,p.g));
+  f.Q.forEach(o=>{const e=E(t,o.t-.065,.12);if(e<=0)return;const k=1+.16*(1-E(t,o.t-.065,.24));const o2={...o,s0:o.h*k,x:o.x-o.w*(k-1)/2,y:o.y+o.h*(k-1)/2};word(o2,e,f.g)});
+  for(const[x,v]of FL){const d=t-x+.03;if(d>0&&d<.6){c.globalAlpha=v*exp(-d*7);c.fillStyle=f.g?W:K;c.fillRect(0,0,1920,1080);c.globalAlpha=1}}}
+window.DUR=DUR;
+/* seek(t, sh, n): n campioni dentro l'otturatore sh → la scia segue velocità e direzione vere */
+window.seek=(t,sh=0,n=1)=>{main.setTransform(1,0,0,1,0,0);for(let i=0;i<n;i++){draw(((t+sh*i/n)%DUR+DUR)%DUR);main.globalAlpha=1/(i+1);main.drawImage(bc,0,0)}main.globalAlpha=1};
+if(!location.hash.includes('render')){const a=new Audio('audio.m4a');addEventListener('click',()=>{a.currentTime=0;a.loop=true;a.play()});
+  const f=()=>{seek(a.currentTime);requestAnimationFrame(f)};f()}else seek(0);
+</script></html>
