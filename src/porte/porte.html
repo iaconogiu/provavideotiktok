@@ -25,7 +25,7 @@ const S0=()=>gr(A,"NASCONDERLO@.03*V|GIÀ@.42*I NERO@.54*K");
 S0();
 const S1=(d=0)=>gr(K,`SOTTO@${.72+d}*I LE@${.92+d}*A|PIASTRELLE@${1.06+d}*L`),S2=(d=0)=>gr(V,`NONNA@${1.72+d}*A STAVA@${1.97+d}*I|DENTRO@${2.17+d}*K AL@${2.38+d}*L|FIENO@${2.52+d}*A`);
 S1();S2();
-gr(L,"CON@2.7*K IL@2.82*I CIELO@2.96*V^230|A@3.07*I FUOCO@3.24*A");
+const S3=(d=0)=>gr(L,`CON@${2.7+d}*K IL@${2.82+d}*I CIELO@${2.96+d}*V^230|A@${3.07+d}*I FUOCO@${3.24+d}*A`);S3();
 gr(K,"PAPÀ@3.63*I FECE@3.94*L|L'OBIETTORE@4.12*V");
 gr(V,"IO@4.57*I HO@4.7*K FATTO@4.79*L|DUE@4.93*A GUERRE@5.1*K");
 gr(A,"MAMMA@5.48*K|CI@5.78*I HA@5.85*V PERSO@5.93*L");
@@ -72,7 +72,7 @@ gr(A,"ALLE@39.47*K FERIE@39.69*I");
 gr(V,"CON@39.94*I IL@40.08*L^250|PORSCHE@40.3*K");
 [[K,'AI'],[L,'VK'],[A,'KI'],[V,'LA'],[K,'IL'],[L,'AV']].forEach(([b,f],i)=>gr(b,'',{fly:f,t:40.8+i*.075}));
 gr(K,"22SIMBA@41.28*I");
-const LAST=GR.length;S0();GR[LAST].ws.forEach(w=>w.t+=DUR);Object.assign(GR[LAST],{t:DUR+.03,e0:-.42,e1:-.07});S1(DUR);S2(DUR);
+const LAST=GR.length;S0();GR[LAST].ws.forEach(w=>w.t+=DUR);Object.assign(GR[LAST],{t:DUR+.03,e0:-.42,e1:-.07});S1(DUR);S2(DUR);S3(DUR);
 const WT=GR.map(g=>g.ws.find(w=>w.s==='17')?12.28:g.t);GR.forEach((g,i)=>g.t=WT[i]);
 GR.forEach((g,i)=>{g.a=g.t+g.e0;g.b=g.t+g.e1;if(i&&!g.fly&&i<LAST){const p=max(...GR[i-1].ws.map(w=>w.t))+(GR[i-1].fly?0:.15);if(p>g.a){g.a=p;g.b=max(p+.21,g.b)}}});
 const cam=t=>{let c=-.016;for(let i=0;i<=LAST;i++){const g=GR[i],z=(GR[i+1]?.a)??DUR+1,b=i?g.b:0;if(i)c+=s3(t,g.a,g.b)*.984;c+=.016*cl((t-b)/max(.2,z-b))*(i===LAST?0:1);if(i===LAST)c+=0}return c};
@@ -128,11 +128,12 @@ function one(c,o,z,B,col,ink,u,t,g){const m=mapper(c,o,z,B),e=c.s==='UOMO'?0:3.5
  if(c.w-c.L*c.k>150||!c.s){const hx0=(o.h==='R'?c.x0+62:c.x1-62),hy=(c.y0+c.y1)/2;x.fillStyle=lc(cc,ink,.75);const P=[];for(let i=0;i<20;i++){const q=i/20*2*PI;P.push(m(hx0+13*cos(q),hy+13*sin(q)))}poly(P);x.fill()}
  x.restore()}
 const FL=[[3.24,A],[5.1,A],[8.26,I],[14.82,L],[26.72,I],[35.34,I],[40.3,A]];
-function draw(t){const ca=cam(t),n0=max(0,Math.ceil(ca-(FF-96)/DZ)),N=GR.length;x.setTransform(1,0,0,1,0,0);const far=min(N-1,floor(ca+.02)+2);
- x.fillStyle=lc(GR[far].bg,K,.35);x.fillRect(0,0,W,H);let fl=0,fc=I;for(const [a,c] of FL){const h=hit(t,a-LEAD,8);if(h>fl){fl=h;fc=c}}
+function draw(t){const ca=cam(t),n0=max(0,Math.ceil(ca-(FF-96)/DZ)),N=GR.length;x.setTransform(1,0,0,1,0,0);const far=min(N-1,floor(ca+.02)+3);
+ x.fillStyle=lc(GR[n0].bg,K,.25);x.fillRect(0,0,W,H);let fl=0,fc=I;for(const [a,c] of FL){const h=hit(t,a-LEAD,8);if(h>fl){fl=h;fc=c}}
  for(let n=far;n>=n0;n--){const g=GR[n],ce=ca-n,z=ce*DZ;if(z>FF-95)continue;const dist=cl(-ce),b=lc(lc(g.bg,K,dist*.3),fc,fl*.5*(dist>.5?1:.3)),q=(X,Y,Z=0)=>pz(X,Y,Z+z),zb=-DZ+120;
   // stanza dietro la parete: pavimento, soffitto, lati; in fondo la parete dopo
-  if(n<far){const nb=GR[n+1].bg,nc=lc(lc(nb,K,.3*cl(-ce+.6)),fc,fl*.5),R=[[-960,-540],[960,-540],[960,540],[-960,540]],zz=min(0,FF-100-z);R.forEach((p,i)=>{const r=R[(i+1)%4];poly([q(...p,zz),q(...r,zz),q(...r,-DZ),q(...p,-DZ)],lc(nc,K,[.42,.2,.05,.3][i]))})
+  if(n===far)poly([q(-960,-540),q(960,-540),q(960,540),q(-960,540)],lc(lc(GR[max(0,n-1)].bg,g.bg,cl((ca+.02-floor(ca+.02))*1.6)),K,.3));
+  if(n<far){const nb=lc(g.bg,GR[n+1].bg,n===far-1?cl((ca+.02-floor(ca+.02))*1.6):1),nc=lc(lc(nb,K,.3*cl(-ce+.6)),fc,fl*.5),R=[[-960,-540],[960,-540],[960,540],[-960,540]],zz=min(0,FF-100-z);R.forEach((p,i)=>{const r=R[(i+1)%4];poly([q(...p,zz),q(...r,zz),q(...r,-DZ),q(...p,-DZ)],lc(nc,K,[.42,.2,.05,.3][i]))})
    // ridisegna la parete in fondo sopra la stanza
    wall(n+1,t,ca,fl,fc)}
   if(n===n0)wall(n,t,ca,fl,fc)}}
