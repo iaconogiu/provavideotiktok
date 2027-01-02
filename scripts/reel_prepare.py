@@ -19,6 +19,8 @@ for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZÀÈÉÌÒÙ&'-0123456789 ":
             pts = list(a)
             if op == 'qCurveTo':
                 p0 = cur[-1] if cur else None; q = pts[:-1]; end = pts[-1]
+                if end is None:  # contorno fatto solo di punti di controllo: parte a metà tra ultimo e primo
+                    p0 = end = ((q[-1][0]+q[0][0])/2, (q[-1][1]+q[0][1])/2); cur = [p0]
                 segs = [(q[i], end if i == len(q)-1 else ((q[i][0]+q[i+1][0])/2, (q[i][1]+q[i+1][1])/2)) for i in range(len(q))]
                 for c, e in segs:
                     for k in range(1, 9):

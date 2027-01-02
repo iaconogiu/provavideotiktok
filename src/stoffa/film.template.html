@@ -1,0 +1,88 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><title>Stoffa</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="1920" height="1080"></canvas><script>
+/* Parole stampate su una stoffa che ondeggia; a ogni frase la stoffa si rovescia e scopre quella sotto.
+   Pochi segni, tutti di sartoria. Tutto è funzione pura di t: window.seek(t). */
+const GL=/*GLYPHS*/;
+const W='#ece4d6',K='#1b1a1c',N='#2a3850',T='#a9773f',P='#d2a79b';
+const DUR=14.44,BT=.45125,B0=-.12,cv=document.getElementById('c'),main=cv.getContext('2d',{alpha:false});let c=main;
+const {sin,cos,PI,hypot,abs,max,min,exp,floor}=Math;
+const cl=x=>x<0?0:x>1?1:x,PR=(t,a,d)=>cl((t-a)/d),mix=(a,b,u)=>a+(b-a)*u;
+const ex=x=>x>=1?1:x<=0?0:(1-2**(-10*x))/(1-2**-10),io3=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2;
+const E=(t,a,d)=>ex(PR(t,a,d)),I=(t,a,d)=>io3(PR(t,a,d)),bk=t=>floor((t-B0)/BT),pulse=t=>exp(-(t-B0-bk(t)*BT)*8);
+const hx=h=>h[0]==='#'?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)):h.match(/\d+/g).map(Number),col=(a,b,u)=>{const p=hx(a),q=hx(b);return`rgb(${p.map((v,i)=>Math.round(mix(v,q[i],u)))})`};
+// ═══ il tessuto: ogni punto si sposta con le pieghe; ogni parola nuova manda un'onda ═══
+const OM=2*PI/DUR,KX=.0062;let D=null;
+const ph=(x,y,t)=>x*KX+y*.0021-t*OM*8+.5*sin(y*.004+t*OM*3);
+const cloth=(t,on)=>{const A=11+13*pulse(t),q=max(0,t-on+.05),R=q<1.2?34*exp(-q*5.5):0;D=(x,y)=>{const f=ph(x,y,t),r=hypot(x,y*1.5),w=R?R*sin(r*.011-q*17):0;return[x+cos(f)*A*.8+w*.35,y+sin(f)*A+w]}};
+const path=P=>{P.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath()},fill=(cs,f)=>{c.fillStyle=f;c.beginPath();for(const k of cs)path(k);c.fill()};
+// contorni delle lettere, con i tratti lunghi spezzati perché seguano le pieghe
+const sub=(k,m)=>{const o=[];k.forEach((a,i)=>{const b=k[(i+1)%k.length],n=Math.ceil(hypot(b[0]-a[0],b[1]-a[1])/m);for(let j=0;j<n;j++)o.push([mix(a[0],b[0],j/n),mix(a[1],b[1],j/n)])});return o};
+const SG={};for(const ch in GL)SG[ch]=GL[ch].c.map(k=>sub(k,.14));
+const TR=.03,LC={},lay=s=>{let x=0;const g=[];for(const ch of s){if(ch===' '){x+=.42;continue}g.push([ch,x]);x+=GL[ch].a+TR}let a=1e9,b=-1e9;for(const[ch,gx]of g)for(const k of GL[ch].c)for(const p of k){a=min(a,p[0]+gx);b=max(b,p[0]+gx)}return{g,a,w:b-a}},Wd=s=>LC[s]||(LC[s]=lay(s));
+// parola con base in y, larga sx per unità, alta sy; u = apertura (si stende dalla linea di mezzo)
+const word=(s,x,y,sx,sy,f,u=1,rot=0)=>{if(u<=.004)return;const l=Wd(s),my=y-sy/2,mx=x+l.w*sx/2;c.fillStyle=f;c.beginPath();for(const[ch,gx]of l.g)for(const k of SG[ch])path(k.map(p=>{let X=x+(p[0]+gx-l.a)*sx,Y=my+(y+p[1]*sy-my)*u;if(rot){const a=X-mx,b=Y-my;X=mx+a*cos(rot)-b*sin(rot);Y=my+a*sin(rot)+b*cos(rot)}return D(X,Y)}));c.fill()};
+const ACC=/[ÀÈÉÌÒÙ]/;
+// testo centrato e più grande possibile dentro una cornice, a proporzioni quasi naturali
+const big=(s,w,h,cx=0,cy=0)=>{const l=Wd(s),a=ACC.test(s)?1.24:1,sy=min(h/a,w/l.w*1.14),sx=min(w/l.w,sy*1.06);return{x:cx-l.w*sx/2,y:cy+sy*a/2,sx,sy}};
+const rowsOf=(str,w=1640,h=850)=>{const R=str.split('/').map(r=>r.split('|').map(q=>{const[s,t]=q.split('@');return{s,t:+t}})),gp=44,sp=.46,n=R.map(r=>r.reduce((a,o)=>a+Wd(o.s).w,0)+sp*(r.length-1)),ac=R.map(r=>r.some(o=>ACC.test(o.s))?1.24:1),H=h-gp*(R.length-1);let lo=20,hi=1200;for(let q=0;q<40;q++){const m=(lo+hi)/2;n.reduce((a,v,i)=>a+min(m,w/v*1.14)*ac[i],0)>H?hi=m:lo=m}
+  lo=min(lo,1.2*min(...n.map(v=>w/v*1.14)));const sy=n.map(v=>min(lo,w/v*1.14)),tot=sy.reduce((a,v,i)=>a+v*ac[i],0)+gp*(R.length-1);let y=-tot/2;const o=[];R.forEach((r,i)=>{y+=sy[i]*ac[i];const sx=min(w/n[i],sy[i]*1.06);let x=-n[i]*sx/2;for(const q of r){o.push({...q,x,y,sx,sy:sy[i]});x+=(Wd(q.s).w+sp)*sx}y+=gp});return o};
+// cucitura: trattini che seguono la stoffa. a→b, u = quanta ne è stata cucita
+const stitch=(x0,y0,x1,y1,f,u=1,off=0,L=34,G=22,w=7)=>{const d=hypot(x1-x0,y1-y0),ux=(x1-x0)/d,uy=(y1-y0)/d;c.strokeStyle=f;c.lineWidth=w;c.lineCap='round';c.beginPath();for(let s=-off;s<d*u;s+=L+G){const a=max(0,s),b=min(d*u,s+L);if(b-a<4)continue;const A=D(x0+ux*a,y0+uy*a),B=D(x0+ux*b,y0+uy*b);c.moveTo(A[0],A[1]);c.lineTo(B[0],B[1])}c.stroke()};
+const frame=(x,y,w,h,f,u=1,off=0,lw=7)=>{const q=u*4;stitch(x,y,x+w,y,f,cl(q),off,34,22,lw);if(q>1)stitch(x+w,y,x+w,y+h,f,cl(q-1),off,34,22,lw);if(q>2)stitch(x+w,y+h,x,y+h,f,cl(q-2),off,34,22,lw);if(q>3)stitch(x,y+h,x,y,f,cl(q-3),off,34,22,lw)};
+const quad=(x,y,w,h,f,rot=0,dx=0,dy=0)=>{const o=sub([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],60),mx=x+w/2,my=y+h/2;fill([o.map(([a,b])=>{a-=mx;b-=my;return D(mx+a*cos(rot)-b*sin(rot)+dx,my+a*sin(rot)+b*cos(rot)+dy)})],f)};
+// fantasia: 22 e un fiore a quattro punte, sfalsati
+const motif=(f,S,t,alpha=1)=>{c.globalAlpha*=alpha;c.fillStyle=f;c.beginPath();const gx=S*2.1,gy=S*1.5,sl=((t*OM*gx*3/(2*PI))%gx+gx)%gx*0;const nx=Math.ceil(1100/gx)+1,ny=Math.ceil(640/gy)+1;for(let j=-ny;j<=ny;j++)for(let i=-nx;i<=nx;i++){const x=(i+(j&1)*.5)*gx+sl,y=j*gy;if((i+j*3)&1){const q=[];for(let k=0;k<16;k++){const a=k/16*2*PI,r=S*.36*(k%4===0?1:k%4===2?.28:.5);q.push(D(x+r*cos(a),y+r*sin(a)))}path(q)}else{const l=Wd('22');for(const[ch,gx2]of l.g)for(const k of GL[ch].c)path(k.filter((_,i)=>i%2===0||k.length<20).map(p=>D(x+(p[0]+gx2-l.a-l.w/2)*S*.56,y+(p[1]+.5)*S*.56)))}}c.fill();c.globalAlpha=1};
+const folds=t=>{for(const[a,b,f]of[[.12,.88,'rgba(12,10,14,.10)'],[.3,.72,'rgba(12,10,14,.10)'],[1.22,1.66,'rgba(255,250,238,.07)']]){c.fillStyle=f;c.beginPath();for(let n=-9;n<9;n++){const X=(p,y)=>(p+2*n*PI-y*.0021+((t*OM*8)%(2*PI))-.5*sin(y*.004+t*OM*3))/KX;if(X(b*PI,0)<-1300||X(a*PI,0)>1300)continue;const L=[],R=[];for(let y=-600;y<=600;y+=80){L.push([X(a*PI,y),y]);R.unshift([X(b*PI,y),y])}path([...L,...R])}c.fill()}};
+const rise=(t,a)=>E(t,a-.06,.13),gone=(t,e)=>1-I(t,e-.12,.08);
+const comp=(R,f,t,e=99,em)=>{for(const o of R)word(o.s,o.x,o.y-4*pulse(t),o.sx,o.sy,em&&em[o.s]||f,rise(t,o.t)*gone(t,e))};
+const solo=(L,f,t,e)=>L.forEach((o,i)=>{const n=i<L.length-1?L[i+1].t:e;if(t<o.t-.07||t>n)return;const R=o.b||(o.b=rowsOf(o.s.split('/').map(q=>q+'@'+o.t).join('/'),1640,840)),z=1+.03*pulse(t),u=rise(t,o.t)*(i<L.length-1?gone(t,n):1);for(const q of R)word(q.s,q.x*z,q.y*z,q.sx*z,q.sy*z,f,u)});
+
+// ═══ stoffe: [inizio, fondo, filo, direzione in cui si rovescia, disegno] ═══
+const R0=rowsOf('HO GIRATO@0/TUTTE@.62|LE@.86/BOUTIQUE@1.04'),R2=rowsOf('PERCHÉ@3.72/FRATE@3.94|MICA@4.18/SIAMO@4.44'),R4=rowsOf('QUINDI@7.3/VOGLIO@7.5/QUEL@7.8'),R6=rowsOf("CA' DEL@9/BOSCO@9.28/LO OFFRO@9.62"),R8=rowsOf('NON CI VADO@10.88/MAI PIÙ@11.4/DA CELINE@11.74');
+const S1=[{s:'HO/COMPRATO',t:1.88},{s:'UN/BOTTO',t:2.32},{s:'DI/VESTITI',t:2.76}],S4=[{s:'MONOGRAM',t:7.98}],S9=[{s:'MI/VIZIANO',t:12.36}];
+const F=[
+ {t:0,bg:N,th:T,a:0,d:t=>comp(R0,W,t,99,{BOUTIQUE:P})},
+ {t:1.88,bg:P,th:N,a:PI,d:t=>solo(S1,K,t,99)},
+ {t:3.72,bg:T,th:W,a:PI/2,d:t=>comp(R2,W,t)},
+ {t:4.78,bg:K,th:T,a:-.5,d:t=>{ // RICCHI → toppa POVERI → AR·RICCHI·TI
+   const b=big('RICCHI',1560,700),g=big('ARRICCHITI',1700,820),u=I(t,6.34,.16),l=Wd('ARRICCHITI'),wA=(Wd('ARRICCHITI').g[2][1])*g.sx,sx=mix(b.sx,g.sx,u),sy=mix(b.sy,g.sy*1,u),z=1+.03*pulse(t)*(1-u);
+   const x=mix(b.x,g.x+wA+(GL.R.c[0].reduce((m,p)=>min(m,p[0]),9)-l.a)*g.sx,u),y=mix(b.y,g.y,u);word('RICCHI',x,y+2,sx*z,sy*z,T,rise(t,4.78));
+   const k=E(t,6.4,.16);if(k>0){word('AR',g.x-700*(1-k),g.y,g.sx,g.sy,P);const wt=Wd('TI').w*g.sx;word('TI',g.x+l.w*g.sx-wt+700*(1-k),g.y,g.sx,g.sy,P);for(const X of[g.x+wA-10,g.x+l.w*g.sx-wt-14])stitch(X,g.y-g.sy*1.25,X,g.y+g.sy*.3,W,E(t,6.55,.25),0,22,14,8)}
+   const a=E(t,5.44,.16),o=I(t,6.3,.2);if(a>0&&o<1){const px=-860,pw=1720,dy=-1300*(1-a)+1500*o,rt=-.035+.3*o;c.save();c.translate(0,dy);c.rotate(rt);quad(px+14,-330+20,pw,690,'rgba(0,0,0,.35)');quad(px,-330,pw,690,P);frame(px+34,-330+34,pw-68,690-68,N,I(t,5.5,.4));
+     if(t<5.92){const q=big('SIAMO SOLO',1480,420,0,15);word('SIAMO SOLO',q.x,q.y,q.sx,q.sy,N,gone(t,5.98))}else{const q=big('POVERI',1440,500,0,15);word('POVERI',q.x,q.y,q.sx,q.sy,N,rise(t,5.96))}c.restore()}}},
+ {t:7.3,bg:W,th:N,a:0,d:t=>{comp(R4,N,t,7.98);solo(S4,T,t,99)}},
+ {t:8.38,bg:N,th:T,a:PI,pat:0,d:t=>{const z=1+.5*E(t,8.3,.7);motif(T,105*z,t);const b=big('LÌ',900,720,0,0),w=Wd('LÌ').w*b.sx;quad(-w/2-90,-420,w+180,840,W,-.03);frame(-w/2-62,-392,w+124,784,N,I(t,8.4,.35));word('LÌ',b.x,b.y,b.sx,b.sy,N,rise(t,8.38))}},
+ {t:9,bg:P,th:K,a:-PI/2,d:t=>{comp(R6,K,t,10.04,{BOSCO:N});solo([{s:'AI/MIEI',t:10.04}],K,t,99)}},
+ {t:10.34,bg:T,th:W,a:.5,d:t=>{const b=big('AMICI',1180,300),st=b.sy*1.16,n=[10.34,10.46,10.58].reduce((a,x)=>a+(t>x-.05?1:0),0);for(let j=-2;j<=2;j++)for(let i=-1;i<=1;i++){if(abs(j)+abs(i)>=max(1,n)+(n===3?1:0))continue;const u=rise(t,10.34+.1*(abs(j)+abs(i))),sh=(j&1)*420;word('AMICI',b.x+i*(Wd('AMICI').w*b.sx+110)+sh*(j%2?1:0),b.y+j*st,b.sx,b.sy,!i&&!j?W:(i+j)&1?K:col(T,K,.45),u)}}},
+ {t:10.88,bg:W,th:P,a:PI,d:t=>{comp(R8,K,t,99,{'DA CELINE':T});const o=R8[2],x=o.x-30,w=Wd(o.s).w*o.sx+60;for(const k of[0,1])stitch(x,o.y-o.sy*(.62-.28*k),x+w,o.y-o.sy*(.5-.28*k),N,I(t,11.94+.08*k,.26),0,40,16,15)}},
+ {t:12.36,bg:K,th:P,a:PI/2,d:t=>{if(t<12.9)solo(S9,W,t,12.94);else if(t<13.6){const b=big('POCO',1640,760),s=mix(1,.2,I(t,13.06,.24))*(1-I(t,13.3,.08)),w=Wd('POCO').w*b.sx;word('POCO',-w*s/2,b.sy*s/2,b.sx*s,b.sy*s,P,rise(t,12.92))}
+   // l'etichetta del vestito
+   const u=E(t,13.32,.2);if(u>0){const w=1250,h=720,dy=-1100*(1-u);c.save();c.translate(0,dy);c.rotate(-.02);quad(-w/2+16,-h/2+24,w,h,'rgba(0,0,0,.4)');quad(-w/2,-h/2,w,h,W);frame(-w/2+34,-h/2+34,w-68,h-68,T,I(t,13.42,.35),0,8);const a=big('22',1000,290,0,-150),b=big('SIMBA',1040,270,0,165);word('22',a.x,a.y,a.sx,a.sy,T);word('SIMBA',b.x,b.y,b.sx,b.sy,K);c.restore()}}},
+ {t:DUR,bg:N,th:T,a:0,d:t=>comp(R0,W,t-DUR,99,{BOUTIQUE:P})},
+];
+const ON=[...[R0,R2,R4,R6,R8].flat().map(o=>o.t),1.88,2.32,2.76,4.78,5.5,5.96,6.42,7.98,8.38,10.04,10.34,12.36,12.92,13.32,DUR].sort((a,b)=>a-b);
+const FL=[[1.04,.22],[4.78,.26],[6.42,.3],[10.34,.28],[12.92,.22]];
+function sheet(k,t){const s=F[k];c.fillStyle=s.bg;c.fillRect(-1400,-900,2800,1800);if(s.pat!==0)motif(col(s.bg,s.bg===K||s.bg===N?W:K,.085),62,t);
+  frame(-905,-485,1810,970,s.th,1,((bk(t)%2)+ex((t-B0)/BT-bk(t)))*28%56);s.d(t);folds(t)}
+const PD=.34,LD=[0,.27,.27,.24,.27,.27,.27,.22,.27,.27,.34],RR=130;
+function draw(t){c.setTransform(1,0,0,1,960,540);let on=-9;for(const o of ON)if(t>=o-.05)on=o;if(t<.5&&on===0)on=0;cloth(t,on);let k=0;for(let j=0;j<F.length;j++)if(t>=F[j].t-LD[j])k=j;
+  const s=F[k],u=k?PR(t,s.t-LD[k],PD):1;if(u>=1)sheet(k,t);else{sheet(k,t);
+    // la stoffa vecchia si arrotola: p è la piega, dietro si vede il rovescio
+    const H=1180,p=mix(-H-RR*3.2,H+RR,io3(u)*.45+u*.55),old=F[k-1].bg,back=col(old,old===K||old===N?W:K,.22);
+    c.save();c.rotate(s.a);c.fillStyle='rgba(10,8,12,.28)';c.fillRect(p-RR-70,-1400,80+RR,2800);c.beginPath();c.rect(p,-1400,3600,2800);c.clip();c.rotate(-s.a);sheet(k-1,t);c.restore();
+    c.save();c.rotate(s.a);const w=(x0,x1,f)=>{c.fillStyle=f;c.beginPath();const L=[],R=[];for(let y=-1300;y<=1300;y+=100){const q=16*sin(y*.006+t*9);L.push([x0+q,y]);R.unshift([x1+q,y])}path([...L,...R]);c.fill()};
+    const fl=p+(p+H)-PI*RR;if(fl>p){w(p-4,fl+40,'rgba(10,8,12,.25)');w(p-4,fl,back);c.save();stitch0(fl-46,t,F[k-1].th);c.restore()}
+    const n=7;for(let i=0;i<n;i++){const a=PI/2+i/n*PI/2,b=PI/2+(i+1)/n*PI/2;w(p-RR*sin(a)-2,p-RR*sin(b)+2,col(back,i<3?K:W,i<3?.42-.14*i:.06*(i-2)))}
+    for(let i=0;i<4;i++)0;c.restore()}
+  for(const[x,i]of FL){const q=t-x+.03;if(q>0&&q<.5){c.save();c.globalAlpha=i*exp(-q*9);c.fillStyle=W;c.fillRect(-960,-540,1920,1080);c.restore()}}}
+const stitch0=(x,t,f)=>{c.strokeStyle=f;c.lineWidth=7;c.lineCap='round';c.beginPath();for(let y=-1300;y<1300;y+=56){c.moveTo(x+16*sin(y*.006+t*9),y);c.lineTo(x+16*sin((y+34)*.006+t*9),y+34)}c.stroke()};
+window.DUR=DUR;
+/* seek(t, sh, n): n campioni dentro l'otturatore sh → la scia segue velocità e direzione vere */
+const bc=document.createElement('canvas');bc.width=1920;bc.height=1080;const buf=bc.getContext('2d',{alpha:false});
+window.seek=(t,sh=0,n=1)=>{for(let i=0;i<n;i++){main.globalAlpha=1;const q=((t+sh*i/n)%DUR+DUR)%DUR;
+    if(!i){c=main;draw(q)}else{c=buf;draw(q);main.setTransform(1,0,0,1,0,0);main.globalAlpha=1/(i+1);main.drawImage(bc,0,0)}}
+  c=main;main.globalAlpha=1};
+if(!location.hash.includes('render')){const a=new Audio('audio.m4a');addEventListener('click',()=>{a.currentTime=0;a.loop=true;a.play()});
+  const f=()=>{seek(a.currentTime);requestAnimationFrame(f)};f()}else seek(0);
+</script></html>
