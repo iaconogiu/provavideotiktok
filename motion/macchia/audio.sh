@@ -1,0 +1,3 @@
+#!/bin/sh
+# audio.sh sorgente.mp4 uscita.wav : canzone originale senza jingle (parte a ~27.6 s); l'ultima nota lascia una breve eco sul titolo
+ffmpeg -v error -y -i "$1" -filter_complex "[0:a]aresample=48000,asplit=3[a][b][d];[a]atrim=0:27.5,asetpts=N/SR/TB,afade=t=out:st=27.38:d=0.12,apad=whole_dur=28.0749[m];[b]atrim=27.0:27.4,asetpts=N/SR/TB,afade=t=in:d=0.03,afade=t=out:st=0.12:d=0.28,volume=.45,adelay=27401:all=1[e1];[d]atrim=27.0:27.3,asetpts=N/SR/TB,afade=t=in:d=0.03,afade=t=out:st=0.08:d=0.2,volume=.18,adelay=27720:all=1[e2];[m][e1][e2]amix=3:duration=first:normalize=0,volume=-1.5dB,alimiter=limit=.9:level=false:attack=2:release=60" -ar 48000 -ac 2 "$2"
