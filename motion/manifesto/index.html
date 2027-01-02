@@ -63,7 +63,7 @@ p(3,4,1,R,[[w(['QUANTI',19.48,'echo'])],[w(['TI',19.76]),w(['GIURO',20.04])]]);
 p(4,4,2,T0,[[w(['FINITI',20.4]),w(['IN',20.84],['FUMO',21.1,'smoke'])]]);
 p(5,3,1,R,[[w(['QUANTI',21.38],['TI',21.66]),w(['AIUTO',21.78])]]);
 S.forEach((s,i)=>{s.i=i;s.t0=s.pages[0][0][0][1];s.cx=(s.x+s.z/2)*W;s.cy=(s.y+s.z/2)*H;s.a=s.r?Math.PI:0;s.w=s.pages.flat(2);s.say=s.w.map(q=>q[0]).join(' ')});
-const OUT=22.12,FL=[3.13,10.24,17.82,21.1];
+const OUT=22.12,FL=[3.13,10.24,17.82];
 // ---------- lettere: contorni suddivisi, così si possono piegare
 const warp=(l,fn)=>{c.beginPath();const st=l.h*.07;for(const q of l.cs){const n=q.length;let a=q[n-2],b=q[n-1],f=1;for(let k=0;k<n;k+=2){const x=q[k],y=q[k+1],m=Math.max(1,Math.ceil(Math.hypot(x-a,y-b)/st));for(let j=1;j<=m;j++){const P=fn(lerp(a,x,j/m),lerp(b,y,j/m));f?(c.moveTo(P[0],P[1]),f=0):c.lineTo(P[0],P[1])}a=x;b=y}c.closePath()}};
 const EN=['slam','side','up','open'];
@@ -99,10 +99,11 @@ S.forEach((s,i)=>s.end_=i+1<S.length?S[i+1].t0:OUT);
 // ---------- camera: corre da un riquadro all'altro, si allontana un po' nel tragitto
 const ALL={x:3*W,y:3*H,z:Math.log(1/6),a:0};
 const st=(s,t)=>({x:s.cx,y:s.cy,z:Math.log(1/s.z*(1+.045*cl((t-s.t0)/(s.end_-s.t0)))),a:s.a});
-const LD=k=>k===1?.15:.27;
+// parte solo dopo che l'ultima parola si è letta
+const LD=k=>{const q=S[k-1].w;return cl(S[k].t0-q[q.length-1][1]-.18,.09,.27)};
 function cam(t){const mix=(A,B,u,dip)=>{const d=dip*sin(Math.PI*u);return{x:lerp(A.x,B.x,u),y:lerp(A.y,B.y,u),z:lerp(A.z,B.z,u)-d,a:lerp(A.a,B.a,u)}};
   if(t<.4)return mix(ALL,st(S[0],t),io(t,0,.4),0);if(t>OUT)return mix(st(S[23],t),ALL,io(t,OUT,.42),0);
-  let k=0;while(k+1<S.length&&t>=S[k+1].t0-LD(k+1))k++;if(!k)return st(S[0],t);const s=S[k],q=S[k-1],u=io(t,s.t0-LD(k),k===1?.24:.32);return u>=1?st(s,t):mix(st(q,t),st(s,t),u,.22+.1*Math.hypot(s.cx-q.cx,s.cy-q.cy)/W)}
+  let k=0;while(k+1<S.length&&t>=S[k+1].t0-LD(k+1))k++;if(!k)return st(S[0],t);const s=S[k],q=S[k-1],u=io(t,s.t0-LD(k),LD(k)+.07);return u>=1?st(s,t):mix(st(q,t),st(s,t),u,.22+.1*Math.hypot(s.cx-q.cx,s.cy-q.cy)/W)}
 function draw(t){const m=cam(t),z=Math.exp(m.z);c.fillStyle=K;c.fillRect(0,0,W,H);c.save();c.translate(CX,CY);c.rotate(-m.a);c.scale(z,z);c.translate(-m.x,-m.y);const R0=Math.hypot(CX,CY)/z;const rot=Math.abs(sin(m.a))>.001;
   for(const s of S){const hx=s.z*CX+(rot?R0:CX/z),hy=s.z*CY+(rot?R0:CY/z);if(Math.abs(s.cx-m.x)<hx&&Math.abs(s.cy-m.y)<hy)panel(s,t)}c.restore();
   for(const q of FL){const u=t-q+.03;if(u>=0&&u<.05)fill(N)}}
