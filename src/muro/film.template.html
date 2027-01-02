@@ -1,0 +1,98 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><title>Muro</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="1920" height="1080"></canvas><script>
+/* Solo parole: 22 frasi in 22 riquadri su un muro. La camera vola da una all'altra senza stacchi;
+   da lontano i riquadri formano un 22. Tutto è funzione pura di t: window.seek(t). */
+const GL=/*GLYPHS*/;
+const N='#15161b',W='#e7e0d1',O='#bd8a48',V='#5c3d54',B='#8e9ba3';
+const DUR=34.065,cv=document.getElementById('c'),main=cv.getContext('2d',{alpha:false});let c=main;
+const BEATS=[-.07,.43,.99,1.44,1.92,2.37,2.83,3.36,3.86,4.37,4.9,5.41,5.9,6.38,6.96,7.5,8.03,8.59,9.1,9.63,10.18,10.75,11.36,11.97,12.48,13.02,13.55,14.08,14.59,15.12,15.62,16.19,16.74,17.23,17.73,18.22,18.69,19.18,19.65,20.16,20.66,21.14,21.65,22.13,22.67,23.23,23.73,24.29,24.78,25.31,25.82,26.34,26.85,27.3,27.78,28.37,28.94,29.44,29.89,30.34,30.85,31.42,31.94,32.45,32.97,33.48,33.99];
+const {sin,cos,PI,hypot,abs,max,min,exp,floor}=Math;
+const cl=x=>x<0?0:x>1?1:x,PR=(t,a,d)=>cl((t-a)/d),mix=(a,b,u)=>a+(b-a)*u;
+const ex=x=>x>=1?1:x<=0?0:(1-2**(-10*x))/(1-2**-10),io3=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2;
+const E=(t,a,d)=>ex(PR(t,a,d)),I=(t,a,d)=>io3(PR(t,a,d));
+const bn=t=>{let k=0;while(k<BEATS.length-1&&BEATS[k+1]<=t)k++;return k},beat=t=>exp(-(t-BEATS[bn(t)])*9);
+const hx=h=>h[0]==='#'?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)):h.match(/\d+/g).map(Number),col=(a,b,u)=>{const p=hx(a),q=hx(b);return`rgb(${p.map((v,i)=>Math.round(mix(v,q[i],u)))})`};
+const rnd=(a,b)=>{const s=sin(a*127.1+b*311.7)*43758.5453;return s-floor(s)};
+const pulse=t=>{let k=0;while(k<BEATS.length-1&&BEATS[k+1]<=t)k++;return exp(-(t-BEATS[k])*8)};
+// ═══ camera: orbita attorno a un punto del muro (piano z=0, chi guarda sta a z>0) ═══
+const F0=1500;let K={};
+const setCam=k=>{const cp=cos(k.p),sp=sin(k.p),sy=sin(k.w),cy=cos(k.w);K={o:[k.x+k.d*cp*sy,k.y+k.d*sp,k.d*cp*cy],r:[cy,0,-sy],u:[-sp*sy,cp,-sp*cy],f:[-cp*sy,-sp,-cp*cy]}};
+const pj=(x,y,z)=>{const a=x-K.o[0],b=y-K.o[1],e=z-K.o[2],q=max(.3,a*K.f[0]+b*K.f[1]+e*K.f[2]),k=F0/q;return[(a*K.r[0]+b*K.r[1]+e*K.r[2])*k,-(a*K.u[0]+b*K.u[1]+e*K.u[2])*k]};
+const path=P=>{P.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath()};
+// sagoma estrusa dal piano z0 a z1: fianchi in due toni, poi la faccia
+function ext(cs,z0,z1,f,s1,s2){const A=cs.map(k=>k.map(p=>pj(p[0],p[1],z0))),Z=cs.map(k=>k.map(p=>pj(p[0],p[1],z1)));
+  if(z1-z0>.01)for(const h of[0,1]){c.fillStyle=h?s2:s1;c.beginPath();cs.forEach((k,q)=>{for(let i=0;i<k.length;i++){const j=(i+1)%k.length;if((abs(k[j][0]-k[i][0])>abs(k[j][1]-k[i][1]))!=!!h)continue;const a=A[q][i],b=A[q][j],e=Z[q][j],g=Z[q][i],ar=(e[0]-a[0])*(g[1]-b[1])-(e[1]-a[1])*(g[0]-b[0]);if(abs(ar)<.05)continue;path(ar<0?[g,e,b,a]:[a,b,e,g])}});c.fill()}
+  c.fillStyle=f;c.beginPath();Z.forEach(path);c.fill()}
+// ═══ le 22 frasi ═══   / = riga, | = parola@istante; il primo campo è il modo della camera: z = una parola gigante alla volta, w = frase intera che si compone
+const TX=`w FINIVO@.36|A@.74/TAGGARE@.86/CAMIONETTE@1.2
+w SICURO@2|NON@2.2/FINIVO@2.33|A FAR@2.7/LA LORO@2.96/MARIONETTA@3.27
+z HO FATTO@4.14/I FALLI@4.48/PER IL COLPO@4.74
+z E FINIVO@5.1/IN MANETTE@5.44
+w FORSE@6.24|LA@6.42/FINIVO@6.6/PRIMA@6.9
+z STO SEMPRE@7.12/DI FRETTA@7.58
+z O FORSE@8.12/ESAGERAVO@8.52
+w PER COLPA@9.02/DELLA MIA@9.5/TESTA@9.84
+z QUANDO@10.5/NON AVEVO@10.72/SCELTA@11.34
+w NÉ UNA@11.66/FESTA@11.92
+z QUANDO@12.6/NON AVEVO@12.86/FAME@13.5/NÉ CAREZZE@13.74
+w ALLA FINE@14.88/HO SCELTO@15.2/DI ESSERE@15.54/ALL'ALTEZZA@15.86
+w DA QUANDO@16.66/OGNI CASA@16.98/NON MI@17.4/SEMBRAVA@17.7/LA MIA@18.04
+z DA QUANDO@18.68/OGNI CASA@18.92/NON CI@19.42/GIOCAVAMO@19.78/NULLA@20.26
+w DA QUANDO@20.84/CI INTERESSA@21.04/DI COSA@21.58|DICONO@21.94/GLI ALTRI@22.28
+z DA QUANDO@22.88/QUELLA FOLLA@23.14/ADESSO@23.78
+z MI VEDE@24.05/URLARE@24.72
+w CE LO SIAMO@26.52/SEMPRE@27.24/DETTO@27.56
+z PIÙ CHE@27.86/SPORT@28.12
+w CHE PER ALTRO@28.48/ALLA FINE@28.98/PENSAVAMO@29.36
+z NON SAREBBE@29.88/CAMBIATO@30.42/UN CAZZO@30.7
+w 22@31.34/È SPERANZA@31.54`.split('\n');
+const GP=[[0,0],[1,0],[2,0],[2,1],[2,2],[1,2],[0,2],[0,3],[0,4],[1,4],[2,4]],CX=16.5,CY=9.55,CW=16,CH=9.05;
+const PAL=[[W,N,V],[O,N,N],[V,W,W],[B,N,N]],OR=[0,1,2, 3, 0,2,1, 3,0,1,2, 1,0,3, 2, 1,2,0, 1,3,0,2];
+const TR=.035,LC={},lay=s=>{let x=0;const g=[];for(const ch of s){if(ch===' '){x+=.3;continue}g.push([ch,x]);x+=GL[ch].a+TR}let a=1e9,b=-1e9;for(const[ch,gx]of g)for(const k of GL[ch].c)for(const p of k){a=min(a,p[0]+gx);b=max(b,p[0]+gx)}return{g,a,w:b-a}},Wd=s=>LC[s]||(LC[s]=lay(s));
+const ACC=/[ÀÈÉÌÒÙ]/,wnd=[];
+const CELL=TX.map((l,i)=>{const g=GP[i%11],X=(g[0]+(i>10?4:0)-3)*CX,Y=-(g[1]-2)*CY,rows=l.slice(2).split('/').map(r=>r.split('|').map(q=>{const[s,t]=q.split('@');return{s,t:+t}})),w=CW-1.3,h=CH-1.1,gp=.34,sp=.34,H0=h-gp*(rows.length-1);
+  // ogni riga vuole riempire la larghezza; se l'altezza non basta si abbassano le righe più alte, senza stirare le lettere
+  const n=rows.map(r=>r.reduce((a,o)=>a+Wd(o.s).w,0)+sp*(r.length-1)),ac=rows.map(r=>r.some(o=>ACC.test(o.s))?1.27:1);let lo=.1,hi=12;for(let q=0;q<40;q++){const m=(lo+hi)/2;n.reduce((a,v,k)=>a+min(m,w/v*1.12)*ac[k],0)>H0?hi=m:lo=m}
+  const sy=n.map(v=>min(lo,w/v*1.12)),tot=sy.reduce((a,v,k)=>a+v*ac[k],0)+gp*(rows.length-1);let y=Y+tot/2;const words=[];
+  rows.forEach((r,k)=>{const sx=min(w/n[k],sy[k]*1.14),rw=n[k]*sx;let x=X-w/2+[0,1,0,.5][(i+k)%4]*(w-rw);y-=sy[k]*ac[k];for(const o of r){const L=Wd(o.s),x0=x;words.push({s:o.s,t:o.t,L,x,y,sx,sy:sy[k],w:L.w*sx,cx:x+L.w*sx/2,cy:y+sy[k]/2,cs:L.g.map(([ch,gx])=>GL[ch].c.map(q=>q.map(p=>[x0+(p[0]+gx-L.a)*sx,-p[1]*sy[k]])))});x+=(L.w+sp)*sx}y-=gp});
+  return{i,X,Y,m:l[0],words,t:words[0].t,pal:PAL[OR[i]]}});
+// ═══ camera: una sola ripresa fatta di spostamenti sovrapposti ═══
+const KF=[],kf=(t,u,o)=>KF.push({t,u,...o}),FD=13.9;
+CELL.forEach((e,i)=>{const sg=i%2?1:-1;
+  if(e.m==='w'){kf(e.t-(i===11?.46:.16),i===11?.5:.34,{x:e.X,y:e.Y,d:FD-.1,w:.12*sg,p:-.05*sg,r:0});kf(e.words[e.words.length-1].t-.1,.8,{x:e.X,y:e.Y,d:FD+.3,w:-.1*sg,p:.05,r:0})}
+  else{e.words.forEach((o,k)=>{const s2=k%2?-sg:sg;kf(o.t-(k?.12:.16),k?.26:.34,{x:o.cx,y:o.cy,d:max(5.2,o.w*F0/1560+.5),w:.16*s2,p:.08*s2,r:-.035*s2})});
+    const l=e.words[e.words.length-1],nx=i<21?CELL[i+1].t:32.1;if(nx-l.t>.62&&i!==16)kf(l.t+.3,.4,{x:e.X,y:e.Y,d:FD,w:-.1*sg,p:.04,r:0})}});
+// volo diagonale nella pausa, respiro dopo URLARE, rivelazione finale, tuffo nel primo riquadro
+kf(14.08,.55,{x:0,y:0,d:60,w:.12,p:-.1,r:.03});
+kf(24.98,.7,{x:CELL[16].X-1.1,y:CELL[16].Y-1.7,d:23,w:.4,p:.2,r:0});kf(25.66,.75,{x:CELL[16].X-6,y:CELL[16].Y,d:38,w:-.4,p:-.16,r:-.04});
+const FIN=[0,-9.4,107];kf(32.02,.85,{x:0,y:FIN[1],d:FIN[2],w:0,p:0,r:0});kf(DUR-.3,.62,{x:CELL[0].X,y:CELL[0].Y,d:FD-.1,w:-.16,p:.05,r:0});
+KF.sort((a,b)=>a.t-b.t);
+const fold=(t,v)=>{for(const k of KF){if(t<=k.t)break;const e=io3(PR(t,k.t,k.u));for(const q of['x','y','w','p','r'])v[q]=mix(v[q],k[q],e);v.d=exp(mix(Math.log(v.d),Math.log(k.d),e))}return v};
+const camAt=t=>{const v=fold(t,fold(min(t,.4)+DUR,{...KF[0]})),q=2*PI*t/DUR;v.w+=.03*sin(q*9);v.p+=.02*sin(q*7);v.d*=1-.014*pulse(t);return v};
+const SB=(()=>{const L=Wd('SIMBA'),S=16,y=-43;return L.g.map(([ch,gx])=>GL[ch].c.map(q=>q.map(p=>[(p[0]+gx-L.a-L.w/2)*S,y-p[1]*S])))})();
+const FL=[[5.44,.28],[9.84,.3],[15.86,.3],[24.72,.34],[30.7,.34],[31.54,.3]];
+function draw(t){c.setTransform(1,0,0,1,960,540);c.fillStyle=N;c.fillRect(-960,-540,1920,1080);const v=camAt(t);setCam(v);c.save();c.rotate(v.r);
+  const X0=v.x,Y0=v.y,L=[...CELL].sort((a,b)=>hypot(b.X-X0,b.Y-Y0)-hypot(a.X-X0,a.Y-Y0));
+  for(const e of L){const hw=CW/2,hh=CH/2,bx=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([a,b])=>[e.X+a,e.Y+b]),s=bx.flatMap(q=>[pj(q[0],q[1],0),pj(q[0],q[1],5)]),xs=s.map(q=>q[0]),ys=s.map(q=>q[1]);
+    if(min(...xs)>1020||max(...xs)<-1020||min(...ys)>640||max(...ys)<-640)continue;
+    // nel finale i riquadri diventano tutti dello stesso colore, uno dopo l'altro lungo il tracciato del 22
+    const a=32.2+e.i*.018,fin=E(t,a,.16)*(1-I(t,DUR-.3,.24)),bg=col(e.pal[0],W,fin),fg=col(e.pal[1],N,fin),zb=2.6*sin(PI*PR(t,a,.34));
+    ext([bx],-1,zb,bg,col(bg,N,.45),col(bg,N,.62));
+    const out=I(t,DUR-.48+e.i*.008,.14);if(out>=1)continue;
+    e.words.forEach((o,k)=>{const u=E(t,o.t-.07,.15);if(u<=0)return;const last=k===e.words.length-1,cur=t>=o.t-.07&&(last?t<(e.i<21?CELL[e.i+1].t:32):t<e.words[k+1].t);
+      let dp=(.3+(cur?.22*pulse(t):0))*u*(1-out);if(o.s==='URLARE')dp+=3.8*E(t,24.98,.55)*(1-I(t,26.05,.4))*(1+.1*pulse(t));
+      const z0=zb+(1-u)*3.4,f0=last&&e.pal[0]===W?col(V,N,fin):fg,dim=e.m==='z'&&!last?.74*E(t,e.words[k+1].t-.05,.16)*(1-E(t,e.words[e.words.length-1].t+.3,.25)):0,f=col(f0,bg,dim),far=v.d>45,cs=out>0?o.cs.map(g=>g.map(q=>q.map(r=>[r[0],o.y+(r[1]-0)*(1-out)]))):o.cs;
+      c.save();const S1=col(f,bg,.42),S2=e.pal[1]===N||f0!==fg?col(f,bg,.62):col(f,N,.5*(1-dim));for(const g of cs)ext(g.map(q=>q.map(r=>[r[0],out>0?r[1]:o.y+r[1]])),far?z0+dp:z0,z0+dp,f,S1,S2);c.restore()})}
+  SB.forEach((g,i)=>{const u=E(t,32.42+i*.05,.2)*(1-I(t,DUR-.3,.2));if(u>.01)ext(g.map(q=>q.map(r=>[r[0],-43+(r[1]+43)*u])),0,3*u+1.2*pulse(t),O,col(O,N,.45),col(O,N,.62))});
+  c.restore();
+  for(const[x,i]of FL){const q=t-x+.03;if(q>0&&q<.5){c.save();c.globalAlpha=i*exp(-q*9);c.fillStyle=W;c.fillRect(-960,-540,1920,1080);c.restore()}}}
+window.DUR=DUR;
+/* seek(t, sh, n): n campioni dentro l'otturatore sh → la scia segue velocità e direzione vere */
+const bc=document.createElement('canvas');bc.width=1920;bc.height=1080;const buf=bc.getContext('2d',{alpha:false});
+window.seek=(t,sh=0,n=1)=>{for(let i=0;i<n;i++){main.globalAlpha=1;const q=((t+sh*i/n)%DUR+DUR)%DUR;
+    if(!i){c=main;draw(q)}else{c=buf;draw(q);main.setTransform(1,0,0,1,0,0);main.globalAlpha=1/(i+1);main.drawImage(bc,0,0)}}
+  c=main;main.globalAlpha=1};
+if(!location.hash.includes('render')){const a=new Audio('audio.m4a');addEventListener('click',()=>{a.currentTime=0;a.loop=true;a.play()});
+  const f=()=>{seek(a.currentTime);requestAnimationFrame(f)};f()}else seek(0);
+</script></html>
