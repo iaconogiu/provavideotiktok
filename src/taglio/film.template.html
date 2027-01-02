@@ -1,0 +1,124 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><title>Taglio</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="1920" height="1080"></canvas><script>
+/* Ogni frase nasce tagliando quella prima: lo schermo si affetta e sotto c'è la successiva.
+   Nessuna figura, solo parole e lame. Tutto è funzione pura di t: window.seek(t). */
+const GL=/*GLYPHS*/;
+const W='#ece5d6',K='#16181a',G='#27453f',R='#a5533b',S='#cfb688';
+const BT=.4638,NB=82,DUR=38.0316,B0=.06,cv=document.getElementById('c'),main=cv.getContext('2d',{alpha:false});
+const mk=()=>{const a=document.createElement('canvas');a.width=1920;a.height=1080;return a.getContext('2d',{alpha:false})};
+const raw=mk(),bA=mk(),bB=mk(),bM=mk(),out=mk();let c=raw;
+const {sin,cos,PI,hypot,abs,max,min,exp,floor}=Math;
+const cl=x=>x<0?0:x>1?1:x,PR=(t,a,d)=>cl((t-a)/d),mix=(a,b,u)=>a+(b-a)*u,ex=x=>x>=1?1:x<=0?0:(1-2**(-10*x))/(1-2**-10),io=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2;
+const E=(t,a,d)=>ex(PR(t,a,d)),I=(t,a,d)=>io(PR(t,a,d)),bk=t=>floor((t-B0)/BT),H=n=>{const x=sin(n*127.1+11.7)*43758.5453;return x-floor(x)};
+// ═══ lettere ═══
+const TR=.035,SP=.24,LC={},Wd=s=>{if(LC[s])return LC[s];let x=0;const g=[];for(const ch of s){if(ch===' '){x+=SP;continue}g.push([ch,x]);x+=GL[ch].a+TR}let a=1e9,b=-1e9;for(const[ch,gx]of g)for(const k of GL[ch].c)for(const p of k){a=min(a,p[0]+gx);b=max(b,p[0]+gx)}
+  const P=new Path2D();for(const[ch,gx]of g)for(const k of GL[ch].c){k.forEach((p,i)=>i?P.lineTo(p[0]+gx-a,p[1]):P.moveTo(p[0]+gx-a,p[1]));P.closePath()}return LC[s]={P,w:b-a}};
+const ink=(s,x,y,sx,sy,f)=>{c.save();c.translate(x,y);c.scale(sx,sy);c.fillStyle=f;c.fill(Wd(s).P);c.restore()};
+const ACC=/[ÀÈÉÌÒÙ]/,GAP=46;
+// righe più grandi possibile dentro la cornice, senza stirare le lettere
+const rowsOf=(str,w=1740,h=900)=>{const Q=str.split('/').map(r=>r.split('|').map(q=>{const[s,t]=q.split('@');return{s,t:+t}})),n=Q.map(r=>r.reduce((a,o)=>a+Wd(o.s).w,0)+SP*1.45*(r.length-1)),ac=Q.map(r=>r.some(o=>ACC.test(o.s))?1.22:1),HH=h-GAP*(Q.length-1);
+  const cap=1.55*min(...n.map(v=>w/v));let lo=20,hi=min(1000,cap);for(let q=0;q<40;q++){const m=(lo+hi)/2;n.reduce((a,v,i)=>a+min(m,w/v)*ac[i],0)>HH?hi=m:lo=m}
+  const sy=n.map(v=>min(lo,w/v)),tot=sy.reduce((a,v,i)=>a+v*ac[i],0)+GAP*(Q.length-1);let y=-tot/2;const o=[];Q.forEach((r,i)=>{y+=sy[i]*ac[i];const sx=min(w/n[i],sy[i]*1.1);let x=-n[i]*sx/2;for(const q of r){const ww=Wd(q.s).w*sx;o.push({...q,x,y,sx,sy:sy[i],w:ww,top:y-sy[i]*ac[i]});x+=ww+SP*1.45*sx}y+=GAP});return o};
+// semipiano tagliato da una retta per (x,y) con direzione a; s = lato
+const half=(x,y,a,s)=>{const u=[cos(a),sin(a)],n=[-u[1]*s,u[0]*s],L=3200;c.beginPath();c.moveTo(x-u[0]*L,y-u[1]*L);c.lineTo(x+u[0]*L,y+u[1]*L);c.lineTo(x+u[0]*L+n[0]*L,y+u[1]*L+n[1]*L);c.lineTo(x-u[0]*L+n[0]*L,y-u[1]*L+n[1]*L);c.closePath()};
+const cutIn=(x,y,a,s,dx,dy,rot,fn)=>{c.save();c.translate(dx,dy);if(rot){c.translate(x,y);c.rotate(rot);c.translate(-x,-y)}half(x,y,a,s);c.clip();fn();c.restore()};
+// una parola arriva a fette che si riallineano sul colpo
+const word=(o,f,t,m)=>{const u=E(t,o.t-.11,.17);if(u<=0)return;const d=()=>ink(o.s,o.x,o.y,o.sx,o.sy,f);if(u>.995)return d();const q=(1-u),h=o.y-o.top,k=(m??floor(H(o.t*7+o.x)*3));
+  if(k===0){const a=-.5,x=o.x+o.w/2,y=o.y-o.sy/2;for(const s of[-1,1])cutIn(x,y,a,s,cos(a)*s*q*900,sin(a)*s*q*900,0,d)}
+  else{const n=k===1?3:5;for(let i=0;i<n;i++){const s=i&1?1:-1;c.save();c.beginPath();const y0=o.top-20+(h+60)*i/n;c.rect(-3000,y0,6000,(h+60)/n+1);c.clip();c.translate(s*q*(700+160*i),0);d();c.restore()}}};
+const comp=(Q,f,t,em={},fx={})=>{for(const o of Q){const g=em[o.s]||f;if(t<o.t-.11)continue;fx[o.s]?fx[o.s](o,g,t):word(o,g,t)}};
+const bands=(o,g,n,off)=>{const h=(o.y-o.top+60)/n;for(let i=0;i<n;i++){const[dx,dy,sh]=off(i);if(sh===0)continue;c.save();c.translate(dx,dy||0);c.beginPath();c.rect(-3000,o.top-20+h*i,6000,h*(sh??1)+1);c.clip();ink(o.s,o.x,o.y,o.sx,o.sy,g);c.restore()}};
+// ═══ tagli dentro le parole (i pochi segni) ═══
+const FX={
+ // scheda: la croce è fatta da due tagli
+ ELEZIONI:(o,g,t)=>{word(o,g,t,0);const u=E(t,7.3,.16),v=E(t,7.5,.16),x=o.x+o.w/2,y=o.y-o.sy/2,a=.42;for(const[q,s]of[[u,1],[v,-1]])if(q>0){c.save();c.translate(x,y);c.rotate(a*s);c.fillStyle=R;const L=640;c.fillRect(-L,-21,2*L*q,42);c.restore()}},
+ BOICOTTATE:(o,g,t)=>{const q=E(t,6.56,.2)*1;if(q<=0)return word(o,g,t);bands(o,g,3,i=>[i===1?30*q:-8*q])},
+ GENERAZIONI:(o,g,t)=>{const q=E(t,12,.15)*(1-I(t,12.5,.3));bands(o,g,6,i=>[(H(i+bk(t)*5)-.5)*560*q+(t<12.1?(i&1?1:-1)*900*(1-E(t,12,.2)):0)])},
+ CUORI:(o,g,t)=>{const u=E(t,23.1,.16);if(u<=0)return word(o,g,t,1);const x=o.x+o.w/2,y=o.y-o.sy/2,a=-1.15;for(const s of[-1,1])cutIn(x,y,a,s,-s*-60*u*(s>0?-1:-1),s*34*u,s*.045*u,()=>ink(o.s,o.x,o.y,o.sx,o.sy,g))},
+ CONDIVIDO:(o,g,t)=>{const u=E(t,24.98,.16);if(u<=0)return word(o,g,t,1);const x=o.x+Wd('CON').w*o.sx+.017*o.sx,y=o.y-o.sy/2;for(const s of[-1,1])cutIn(x,y,PI/2,s,-s*24*u,s*40*u,0,()=>ink(o.s,o.x,o.y,o.sx*.985,o.sy,g))},
+ SCOMPARSI:(o,g,t)=>{if(t<30.1)return word(o,g,t,2);bands(o,g,9,i=>[0,0,1-.72*I(t,30.14+.02*i,.34)])},
+ SFONDATO:(o,g,t)=>{word(o,g,t,1)},
+ FUORI:(o,g,t)=>{const u=I(t,20.56,.2);u<=0?word(o,g,t,2):ink(o.s,o.x+230*u,o.y,o.sx,o.sy,g)},
+};
+// lettere che cedono una alla volta
+const drop=(o,g,t,t0,amp)=>{const L=[...o.s];let x=0;const l0=GL[L[0]].c.flat().reduce((m,p)=>min(m,p[0]),9);L.forEach((ch,i)=>{const q=E(t,t0+.035*((i*5)%L.length),.16),gx=o.x+(x-l0)*o.sx;c.save();c.translate(gx,o.y+q*amp*(.35+H(i*3+2)));c.rotate((H(i+8)-.5)*.16*q);c.scale(o.sx,o.sy);c.fillStyle=g;c.beginPath();for(const k of GL[ch].c){k.forEach((p,j)=>j?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath()}c.fill();c.restore();x+=GL[ch].a+TR})};
+FX.SFONDATO=(o,g,t)=>t<34.72?word(o,g,t,1):drop(o,g,t,34.72,70);
+FX['SFONDERÀ']=(o,g,t)=>t<35.55?word(o,g,t,1):drop(o,g,t,35.55,30);
+const counter=(t,f)=>{const n=String(floor(180e6*I(t,14.98,.62))).padStart(9,'0'),cw=172,sy=300;[...n].forEach((d,i)=>{const w=Wd(d).w,sx=270,x=-4*cw-36+i*cw+floor(i/3)*36;ink(d,x-w*sx/2,452,sx,sy,f)})};
+
+// ═══ frasi: [inizio, parole, fondo, lettere, taglio con cui entra, colori, funzione] ═══
+const D=[
+ ['FOTTO SOLO@0/CON CHI@.88',G,W,'d',{'CON CHI':S}],
+ ['MI PARLA DI@1.28/AMBIZIONI@1.84',S,K,'d',{AMBIZIONI:R},-.42],
+ ['TI@2.72/FOTTONO@2.94',K,W,'b',{}],
+ ['PER AMOR@3.43/PROPRIO@3.86',R,W,'d',{},.5],
+ ['NON TI@4.14/AFFEZIONI@4.47',W,K,'v',{AFFEZIONI:G}],
+ ['SCEGLIERÀ@5.42/DIO@5.92',G,W,'b',{DIO:S}],
+ ['SON@6.16/BOICOTTATE@6.34',K,S,'d',{},-.3],
+ ['LE@6.88/ELEZIONI@7.1',W,K,'l',{}],
+ ['HO FATTO@8.24/IL MIO@8.58',S,K,'x',{'IL MIO':R}],
+ ['IO NON HO@8.92/INVESTITO@9.25/IN AZIONI@9.72',G,W,'b',{'IN AZIONI':S}],
+ ['TUTTI STI@10.75/GURU@11.14',R,W,'w',{}],
+ ['CONFONDONO@11.5/GENERAZIONI@12.06',K,W,'v',{GENERAZIONI:S}],
+ ['A 20 ANNI@13/SOLO@13.54/MBAPPÉ@13.8',G,W,'l',{'MBAPPÉ':S}],
+ ['HA FIRMATO@14.16/CERTI@14.64',S,K,'b',{}],
+ ['MILIONI@15.04',K,S,'v',{},0,t=>{const w=Wd('MILIONI').w,sx=560;word({s:'MILIONI',t:15.04,x:-w*min(sx,1740/w)/2,y:60,sx:min(sx,1740/w),sy:500,w:w*min(sx,1740/w),top:-440},S,t,1);counter(t,W)}],
+ ["FOTTO@15.83/CON L'AMARO@16.14",R,W,'d',{},-.5],
+ ['NON STO@16.84/BEVENDO@17.14/LIQUORI@17.58',W,K,'l',{LIQUORI:R}],
+ ['VOGLIO@18.48/SOLO IL@18.76',G,W,'x',{}],
+ ['RAP@19.22',S,K,'d',{},.4],
+ ['MI PORTI SEMPRE@19.48/A CENA@20.02/FUORI@20.34',K,W,'b',{FUORI:S}],
+ ['HO SOFFERTO@20.9|LEI@21.62/POI ALLE@21.82/ALTRE LEI@22.04',R,W,'d',{'ALTRE LEI':S},.3],
+ ['HO SPEZZATO@22.44/I@22.94|CUORI@23.08',W,K,'d',{CUORI:R,I:R},-.55],
+ ['TU VIVI@23.3/TROPPO@23.74/NEI@24.02|SE@24.16',K,W,'l',{SE:S}],
+ ['IO NON@24.46/CONDIVIDO@24.7/CERTI MODI@25.26',S,K,'b',{CONDIVIDO:R}],
+ ['SU UNA BICI@25.88/IN VARESINA@26.52',G,W,'d',{'IN VARESINA':S},.24],
+ ['IL MOTORINO@27.12/È PER CHI@27.7/HA SOLDI@28.08',W,K,'x',{'HA SOLDI':R}],
+ ['IO NON SONO@28.58/NATO@29.06|POVERO@29.36',R,W,'b',{}],
+ ['SON@29.78/SCOMPARSI@29.94/COME TOPI@30.44',K,W,'v',{'COME TOPI':S}],
+ ['CHI DI NOI@31.17/SARÀ FELICE@31.64',S,K,'w',{'SARÀ FELICE':G}],
+ ['FORSE QUESTO@32.42/È IL NUOVO@33.04/TOPIC@33.44',G,W,'d',{TOPIC:S},-.36],
+ ['CHI SARÀ@33.9/RICCO@34.24/SFONDATO@34.58',W,K,'l',{RICCO:R}],
+ ['E CHI SI@35/SFONDERÀ@35.38/NEI BORGHI@35.76',R,W,'b',{}],
+];
+const F=D.map(([s,bg,f,cut,em,a,fn],i)=>{const Q=rowsOf(s);return{t:Q[0].t,Q,bg,f,cut,a:a||.45,ld:.25,du:.33,d:fn||(t=>comp(Q,f,t,em,FX))}});
+F.forEach((s,i)=>{if(i){const l=F[i-1].Q;s.ld=max(.09,min(.25,s.t-l[l.length-1].t-.17));s.du=s.ld+.08}});F[0].Q[0].t=-.14;
+F.forEach((s,i)=>{s.full=(F[i+1]?.t??36.74)-.34});
+const TQ=rowsOf('22@0/SIMBA@0',1500,880),T0=36.78;F.push({t:T0,bg:K,f:W,cut:'m',ld:.4,du:.66,d:t=>{for(const o of TQ)ink(o.s,o.x,o.y,o.sx,o.sy,o.s==='22'?S:W)}});
+F.push({...F[0],t:DUR,cut:'d',a:-.45,ld:.33,du:.33,d:t=>F[0].d(t-DUR)});
+const ACCENT=s=>s.bg===K?R:s.bg===R?K:s.bg===W?R:s.bg===S?G:S;
+// disegna la frase k in b, attraversata dalla lama del battito
+function sheet(k,t,b,beat=true){const s=F[k];c=raw;c.setTransform(1,0,0,1,0,0);c.fillStyle=s.bg;c.fillRect(0,0,1920,1080);c.setTransform(1,0,0,1,960,540);s.d(t);
+  c=b;c.setTransform(1,0,0,1,0,0);const n=bk(t),q=t-B0-n*BT,A=beat?min(1,(q+.008)/.03)*exp(-max(0,q-.03)*8.5):0;if(A<.012){c.drawImage(raw.canvas,0,0);return}
+  const j=((n%NB)+NB)%NB,a=(H(j*3+1)-.5)*1.1,y=540+(H(j*7+4)-.5)*520;c.fillStyle=ACCENT(s);c.fillRect(0,0,1920,1080);
+  for(const e of[-1,1])cutIn(960,y,a,e,cos(a)*e*38*A+sin(a)*-e*5*A,sin(a)*e*38*A+cos(a)*e*5*A,0,()=>c.drawImage(raw.canvas,0,0,1920,1080,-3-38*A,-3-38*A,1926+76*A,1086+76*A))}
+// pezzo di schermo spesso: clip su un poligono, con il bordo in ombra
+const piece=(P,img,dx,dy,rot,z,f,th)=>{let mx=0,my=0;for(const p of P){mx+=p[0]/P.length;my+=p[1]/P.length}const poly=()=>{c.beginPath();P.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath()},tf=(ox,oy)=>{c.translate(dx+ox,dy+oy);c.translate(mx,my);c.rotate(rot);c.scale(z,z);c.translate(-mx,-my)};
+  for(let i=th;i>0;i-=3){c.save();tf(i*.5,i);poly();c.fillStyle=f;c.fill();c.restore()}c.save();tf(0,0);poly();c.clip();c.drawImage(img,0,0);c.restore()};
+const dark=h=>{const n=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));return`rgb(${n.map(v=>Math.round(v*.52)).join()})`};
+const clipPoly=(x,y,a,s)=>{const u=[cos(a),sin(a)],n=[-u[1]*s,u[0]*s];let P=[[0,0],[1920,0],[1920,1080],[0,1080]];const d=p=>(p[0]-x)*n[0]+(p[1]-y)*n[1],o=[];P.forEach((p,i)=>{const q=P[(i+1)%4],a=d(p),b=d(q);if(a>=0)o.push(p);if(a*b<0){const k=a/(a-b);o.push([mix(p[0],q[0],k),mix(p[1],q[1],k)])}});return o};
+const louver=(A,B,n,u)=>{const h=1080/n;for(let i=0;i<n;i++){const th=io(cl(u*1.5-.5*i/(n-1)))*PI/2,C=cos(th),Sn=sin(th),y0=h*(i+.5)-h/2*(C+Sn);if(C>.003){c.drawImage(A,0,h*i,1920,h,0,y0,1920,h*C+.6);c.fillStyle=`rgba(0,0,0,${.62*Sn})`;c.fillRect(0,y0,1920,h*C+.6)}if(Sn>.003){c.drawImage(B,0,h*i,1920,h,0,y0+h*C,1920,h*Sn+.6);c.fillStyle=`rgba(0,0,0,${.55*C})`;c.fillRect(0,y0+h*C,1920,h*Sn+.6)}}};
+function cut(k,u,o){const s=F[k],A=bA.canvas,B=bB.canvas,e=dark(F[k-1].bg),q=io(u),w=u<.5?0:0;c=o;c.setTransform(1,0,0,1,0,0);
+  if(s.cut==='l'){c.fillStyle='#000';c.fillRect(0,0,1920,1080);return louver(A,B,5,u)}
+  c.drawImage(B,0,0);const th=min(1,u*8)*30;
+  if(s.cut==='d'){const a=s.a,x=960,y=540;for(const e2 of[-1,1]){const g=q*1500;piece(clipPoly(x,y,a,e2),A,cos(a)*e2*g*.55-sin(a)*e2*g,sin(a)*e2*g*.55+cos(a)*e2*g,e2*.16*q,1,e,th)}}
+  else if(s.cut==='b'){const n=6,h=1080/n;for(let i=0;i<n;i++){const r=io(cl(u*1.25-.25*((i*3)%n)/n)),sg=i&1?1:-1;piece([[0,h*i],[1920,h*i],[1920,h*i+h+.5],[0,h*i+h+.5]],A,sg*r*2000,0,0,1,e,r>0?16:0)}}
+  else if(s.cut==='v'){const n=7,h=1920/n;for(let i=0;i<n;i++){const r=io(cl(u*1.25-.25*((i*3)%n)/n)),sg=i&1?1:-1;piece([[h*i,0],[h*i+h+.5,0],[h*i+h+.5,1080],[h*i,1080]],A,0,sg*r*1150,0,1,e,r>0?16:0)}}
+  else if(s.cut==='x'){const C=[960,540],Q=[[[0,0],[1920,0]],[[1920,0],[1920,1080]],[[1920,1080],[0,1080]],[[0,1080],[0,0]]],V=[[0,-1],[1,0],[0,1],[-1,0]];Q.forEach((p,i)=>piece([C,...p],A,V[i][0]*q*1150,V[i][1]*q*700,0,1+.25*q,e,th))}
+  else if(s.cut==='w'){const n=9,P=i=>{const a=i/n*2*PI+.3;return[960+cos(a)*1300,540+sin(a)*1300]};for(let i=0;i<n;i++){const a=(i+.5)/n*2*PI+.3,r=io(cl(u*1.2-.2*H(i)));piece([[960,540],P(i),P(i+1)],A,cos(a)*r*1500,sin(a)*r*1500,(H(i+3)-.5)*.9*r,1,e,r>0?24:0)}}}
+// finale: fette di tutte le frasi si impilano, poi ruotano e diventano il nome
+const PICK=[0,4,8,10,14,18,21,23,29,31];
+function finale(t,o){const n=10,h=108,s=F.length-2;sheet(s,t,bB);c=bM;c.setTransform(1,0,0,1,0,0);c.drawImage(bA.canvas,0,0);
+  const a=T0-.4;for(let i=0;i<n;i++){const r=E(t,a+.018*i,.2);if(r<=0)continue;sheet(PICK[i],F[PICK[i]].full,out,false);c=bM;c.setTransform(1,0,0,1,0,0);const sg=i&1?1:-1;c.fillStyle='rgba(0,0,0,.4)';if(r<1)c.fillRect(sg*(1-r)*1940,h*i+10,1920,h);c.drawImage(out.canvas,0,h*i,1920,h,sg*(1-r)*1940,h*i,1920,h)}
+  c=o;c.setTransform(1,0,0,1,0,0);const u=PR(t,T0-.06,.34);if(u<=0)return c.drawImage(bM.canvas,0,0);c.fillStyle='#000';c.fillRect(0,0,1920,1080);louver(bM.canvas,bB.canvas,n,u)}
+const FL=[[2.94,.22],[5.92,.24],[7.1,.2],[15.04,.26],[19.22,.3],[23.1,.28],[34.72,.24],[36.98,.26]];
+function draw(t,o){let k=0;for(let j=0;j<F.length;j++)if(t>=F[j].t-(j?F[j].ld:0))k=j;const s=F[k],u=k?PR(t,s.t-s.ld,s.du):1;
+  if(u>=1||s.cut==='n'&&t>=s.t-.07)sheet(k,t,o);else if(s.cut==='n')sheet(k-1,t,o);else{sheet(k-1,t,bA);if(s.cut==='m')finale(t,o);else{sheet(k,t,bB);cut(k,u,o)}}
+  c=o;c.setTransform(1,0,0,1,0,0);for(const[x,i]of FL){const q=t-x+.03;if(q>0&&q<.5){c.globalAlpha=i*exp(-q*9);c.fillStyle=W;c.fillRect(0,0,1920,1080);c.globalAlpha=1}}}
+window.DUR=DUR;
+/* seek(t, sh, n): n campioni dentro l'otturatore sh → la scia segue velocità e direzione vere */
+const fin=mk();window.seek=(t,sh=0,n=1)=>{main.setTransform(1,0,0,1,0,0);for(let i=0;i<n;i++){const q=((t+sh*i/n)%DUR+DUR)%DUR;draw(q,fin);main.globalAlpha=1/(i+1);main.drawImage(fin.canvas,0,0)}main.globalAlpha=1};
+if(!location.hash.includes('render')){const a=new Audio('audio.m4a');addEventListener('click',()=>{a.currentTime=0;a.loop=true;a.play()});
+  const f=()=>{seek(a.currentTime);requestAnimationFrame(f)};f()}else seek(0);
+</script></html>
